@@ -15,6 +15,7 @@ import {
   couponLabel,
   type CreateOrderResponse,
   type Discount,
+  categoriesOf,
 } from '@pizza-sosi/contracts';
 import { db, COL } from '../firebase.js';
 import { secureCall } from '../security/callable.js';
@@ -116,7 +117,7 @@ export const createOrder = secureCall<CreateOrderResponse>(async (req) => {
       leftAfter(),
     );
     if ('error' in r) throw new HttpsError('failed-precondition', r.error);
-    discounts.push({ kind: 'loyalty', label: `הטבת כרטיסייה: ${rewardLabel(loyalty)}`, amountAgorot: r.amountAgorot });
+    discounts.push({ kind: 'loyalty', label: `הטבת כרטיסייה: ${rewardLabel(loyalty, categoriesOf(settings))}`, amountAgorot: r.amountAgorot });
   }
   const couponRef = input.couponCode ? db.collection(COL.coupons).doc(input.couponCode) : null;
   const useRef = input.couponCode ? couponUseRef(input.couponCode, phoneKey) : null;

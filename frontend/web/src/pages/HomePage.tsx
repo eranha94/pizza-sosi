@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CATEGORY_IDS, CATEGORY_LABELS, ITEM_TAGS, ITEM_TAG_LABELS, formatAgorot, type ItemTag } from '@pizza-sosi/contracts/constants';
+import { categoryLabel, ITEM_TAGS, ITEM_TAG_LABELS, formatAgorot, type ItemTag } from '@pizza-sosi/contracts/constants';
 import type { CategoryId, MenuItem } from '@pizza-sosi/contracts';
-import { useMenu, useBucket } from '../lib/menu';
+import { useMenu, useBucket, useCategories } from '../lib/menu';
 import { imageUrl, thumbSrcSet, prefetchOrdering } from '../lib/firebase';
 import { ItemDialog } from '../components/ItemDialog';
 import { OpeningHoursSchema } from '../components/OpeningHoursSchema';
@@ -15,6 +15,7 @@ import { DealsSection, useAddDeal } from '../components/Deals';
 
 export function HomePage() {
   const menu = useMenu();
+  const cats = useCategories();
   const bucket = useBucket();
   const [selected, setSelected] = useState<MenuItem | null>(null);
   // Home: title only – the page keeps its scroll position / category jump.
@@ -38,8 +39,8 @@ export function HomePage() {
       (!tag || m.tags.includes(tag)) &&
       (!q || m.name.includes(q) || m.description.includes(q) || m.addOnGroups.some((g) => g.options.some((o) => o.active && o.name.includes(q))));
     for (const item of menu.data ?? []) if (match(item)) map.set(item.category, [...(map.get(item.category) ?? []), item]);
-    return CATEGORY_IDS.filter((c) => map.has(c)).map((c) => ({ id: c, items: map.get(c)! }));
-  }, [menu.data, q, tag]);
+    return cats.filter((c) => !c.hidden && map.has(c.id)).map((c) => ({ id: c.id, items: map.get(c.id)! }));
+  }, [menu.data, q, tag, cats]);
   const found = byCategory.reduce((n, c) => n + c.items.length, 0);
   // Deals row: only when there is a deal on today, and not while searching/filtering.
   const liveDeals = useLiveDeals();
@@ -128,7 +129,7 @@ export function HomePage() {
         {menu.isError && !menu.data?.length && <p className="notice notice--error">לא הצלחנו לטעון את התפריט. רעננו את הדף.</p>}
         {byCategory.map((c) => (
           <section key={c.id} id={`cat-${c.id}`} className="menu__category" aria-labelledby={`h-${c.id}`}>
-            <h2 id={`h-${c.id}`}>{CATEGORY_LABELS[c.id]}</h2>
+            <h2 id={`h-${c.id}`}>{categoryLabel(cats, c.id)}</h2>
             <ul className="menu__grid">
               {c.items.map((item, i) => {
                 const src = imageUrl(bucket.data ?? '', item.imagePath);

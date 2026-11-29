@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
-import { API, CATEGORY_IDS, CATEGORY_LABELS, DEFAULT_SCREEN, ScreenSettings, formatAgorot, type MenuItem, type ScreenPromo } from '@pizza-sosi/contracts';
+import { API, categoryLabel, DEFAULT_SCREEN, ScreenSettings, formatAgorot, type MenuItem, type ScreenPromo } from '@pizza-sosi/contracts';
+import { useCategories } from './categories';
 import { db, callAdmin } from './firebase';
 
 /** Where the customer site lives, seen from the admin site (admin.X → X, name-admin.web.app → name.web.app). */
@@ -50,7 +51,9 @@ export function ScreenForm({ saved, items }: { saved: ScreenSettings; items: Men
   const dirty = JSON.stringify(s) !== JSON.stringify(saved);
   const url = `${siteOrigin()}/screen`;
   const set = <K extends keyof ScreenSettings>(k: K, v: ScreenSettings[K]) => setS((x) => ({ ...x, [k]: v }));
-  const byCat = useMemo(() => CATEGORY_IDS.map((c) => ({ c, list: items.filter((m) => m.category === c) })).filter((g) => g.list.length), [items]);
+  const cats = useCategories();
+  const catIds = useMemo(() => cats.filter((c) => !c.hidden).map((c) => c.id), [cats]);
+  const byCat = useMemo(() => catIds.map((c) => ({ c, list: items.filter((m) => m.category === c) })).filter((g) => g.list.length), [items, catIds]);
 
   function toggleFeatured(id: string) {
     const has = s.featuredItemIds.includes(id);
@@ -121,14 +124,14 @@ export function ScreenForm({ saved, items }: { saved: ScreenSettings; items: Men
           </label>
           <fieldset className="screen-admin__cats">
             <legend>מחירונים לפי קטגוריה</legend>
-            {CATEGORY_IDS.map((c) => (
+            {catIds.map((c) => (
               <label key={c} className="switch switch--sm">
                 <input
                   type="checkbox"
                   checked={s.menuCategories.includes(c)}
-                  onChange={(e) => set('menuCategories', e.target.checked ? CATEGORY_IDS.filter((x) => x === c || s.menuCategories.includes(x)) : s.menuCategories.filter((x) => x !== c))}
+                  onChange={(e) => set('menuCategories', e.target.checked ? catIds.filter((x) => x === c || s.menuCategories.includes(x)) : s.menuCategories.filter((x) => x !== c))}
                 />
-                {CATEGORY_LABELS[c]}
+                {categoryLabel(cats, c)}
               </label>
             ))}
           </fieldset>
@@ -176,7 +179,7 @@ export function ScreenForm({ saved, items }: { saved: ScreenSettings; items: Men
           </p>
           {byCat.map(({ c, list }) => (
             <fieldset key={c} className="screen-admin__feat">
-              <legend>{CATEGORY_LABELS[c]}</legend>
+              <legend>{categoryLabel(cats, c)}</legend>
               {list.map((m) => (
                 <label key={m.id} className={`chip ${s.featuredItemIds.includes(m.id) ? 'chip--on' : ''}`}>
                   <input type="checkbox" className="sr-only" checked={s.featuredItemIds.includes(m.id)} onChange={() => toggleFeatured(m.id)} />

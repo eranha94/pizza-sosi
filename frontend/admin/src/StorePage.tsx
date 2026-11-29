@@ -28,6 +28,7 @@ const DEFAULTS: StoreSettings = {
   deliveryZones: [],
   busy: null,
   cardPayments: 'off',
+  categories: [],
 } as StoreSettings;
 
 function useStoreSettings() {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { API, CATEGORY_LABELS, type MenuItem } from '@pizza-sosi/contracts';
+import { API, categoryLabel, type MenuItem } from '@pizza-sosi/contracts';
+import { useCategories } from './categories';
 import { db, callAdmin } from './firebase';
 
 type Tab = 'items' | 'options';
@@ -9,6 +10,7 @@ type Tab = 'items' | 'options';
 export function SoldOut({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState<MenuItem[]>([]);
+  const cats = useCategories();
   const [tab, setTab] = useState<Tab>('items');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,7 +74,7 @@ export function SoldOut({ onClose }: { onClose: () => void }) {
               ? shownItems.map((i) => (
                   <li key={i.id} className={i.active ? '' : 'is-out'}>
                     <span>
-                      <strong>{i.name}</strong> <span className="muted small">{CATEGORY_LABELS[i.category]}</span>
+                      <strong>{i.name}</strong> <span className="muted small">{categoryLabel(cats, i.category)}</span>
                     </span>
                     <label className="switch">
                       <input type="checkbox" checked={i.active} disabled={busy === i.id} onChange={(e) => set(i.id, { kind: 'item', id: i.id, active: e.target.checked })} />

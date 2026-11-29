@@ -3,8 +3,10 @@ import {
   Deal,
   LoyaltySettings,
   DEFAULT_LOYALTY,
-  CATEGORY_SINGULAR,
+  DEFAULT_CATEGORIES,
+  categorySingular,
   loyaltyRewardLabel,
+  type CategoryDef,
   type DealRule,
   type LoyaltyCardView,
 } from '@pizza-sosi/contracts';
@@ -28,13 +30,13 @@ export async function loadLoyaltySettings(): Promise<LoyaltySettings> {
   return parsed.success ? parsed.data : DEFAULT_LOYALTY;
 }
 
-export const categoryLabel = (id: string) => CATEGORY_SINGULAR[id as keyof typeof CATEGORY_SINGULAR] ?? id;
-export const rewardLabel = (s: LoyaltySettings) => loyaltyRewardLabel(s.reward, categoryLabel);
+/** "פיצה חינם" etc. Pass the store's categories so a category the owner added gets its own name. */
+export const rewardLabel = (s: LoyaltySettings, cats: CategoryDef[] = DEFAULT_CATEGORIES) => loyaltyRewardLabel(s.reward, (id) => categorySingular(cats, id));
 
 /** The loyalty card is keyed by the phone number (digits only, e.g. 0521234567). */
 export const loyaltyRef = (phone: string) => db.collection(COL.loyalty).doc(phone.replace(/\D/g, ''));
 
-export async function loyaltyView(phone: string, s?: LoyaltySettings): Promise<LoyaltyCardView | null> {
+export async function loyaltyView(phone: string, s?: LoyaltySettings, cats?: CategoryDef[]): Promise<LoyaltyCardView | null> {
   const settings = s ?? (await loadLoyaltySettings());
   if (!settings.enabled) return null;
   const card = (await loyaltyRef(phone).get()).data();
@@ -43,7 +45,7 @@ export async function loyaltyView(phone: string, s?: LoyaltySettings): Promise<L
     required: settings.ordersRequired,
     stamps: Number(card?.stamps ?? 0),
     rewards: Number(card?.rewards ?? 0),
-    rewardLabel: rewardLabel(settings),
+    rewardLabel: rewardLabel(settings, cats),
     minOrderAgorot: settings.minOrderAgorot,
   };
 }

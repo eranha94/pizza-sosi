@@ -1,7 +1,8 @@
 import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions';
 import { FieldValue } from 'firebase-admin/firestore';
-import { FUNCTIONS_REGION } from '@pizza-sosi/contracts';
+import { FUNCTIONS_REGION, categoriesOf } from '@pizza-sosi/contracts';
+import { loadStoreSettings } from '../domain/store.js';
 import { db, COL } from '../firebase.js';
 import { couponUseRef } from './promos.js';
 import { loadLoyaltySettings, loyaltyRef, rewardLabel } from '../domain/promos.js';
@@ -78,7 +79,7 @@ export const onOrderLoyalty = onDocumentUpdated(
     const [cfg, to] = [await loadWhatsappConfig(), toWhatsappNumber(phone)];
     if (!cfg || !to) return;
     const firstName = String(after.customerName ?? '').trim().split(/\s+/)[0] || 'לקוח יקר';
-    const label = rewardLabel(settings);
+    const label = rewardLabel(settings, categoriesOf(await loadStoreSettings()));
     try {
       await sendTemplate(cfg, {
         to,

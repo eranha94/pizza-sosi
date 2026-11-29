@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { formatAgorot } from '@pizza-sosi/contracts/constants';
 import type { MenuItem } from '@pizza-sosi/contracts';
 import { useCart, cartTotal, type CartLine } from '../store/cart';
-import { useMenu, useBucket } from '../lib/menu';
+import { useMenu, useBucket, useCategories } from '../lib/menu';
 import { imageUrl, thumbSrcSet } from '../lib/firebase';
 import { ItemDialog } from '../components/ItemDialog';
 import { announce, notifyAdded, usePageTitle } from '../lib/a11y';
@@ -30,6 +30,7 @@ export default function CartPage() {
   const byId = new Map(menu.map((m) => [m.id, m]));
   const { discounts, dealsOff } = useCartDeals();
   const loyalty = useLoyaltyRules().data;
+  const cats = useCategories();
   usePageTitle(lines.length === 0 ? 'הסל ריק' : 'הסל שלך');
 
   if (lines.length === 0) {
@@ -119,7 +120,7 @@ export default function CartPage() {
         <span>סה״כ</span>
         <strong><AnimatedNumber value={total - dealsOff} format={formatAgorot} /></strong>
       </div>
-      {loyalty && <p className="muted small">🎟️ כל הזמנה נחשבת בכרטיסייה: אחרי {loyalty.ordersRequired} הזמנות מגיע לך {rewardText(loyalty.reward)}.</p>}
+      {loyalty && <p className="muted small">🎟️ כל הזמנה נחשבת בכרטיסייה: אחרי {loyalty.ordersRequired} הזמנות מגיע לך {rewardText(loyalty.reward, cats)}.</p>}
       <p className="muted small">הסכום הסופי מאושר בעת ההזמנה.</p>
       <Link to="/checkout" className="button button--primary button--block">להמשך הזמנה</Link>
       <ItemDialog item={open?.item ?? null} editing={open?.editing ?? null} onClose={() => setOpen(null)} />

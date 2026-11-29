@@ -490,3 +490,16 @@ body.kitchen .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .btn--courier.is-called, .kbtn-courier.is-called { background: #e8f5ec; border-color: #2f7d45; color: #1d6b37; }
 .kbtn-courier { width: 100%; min-height: 52px; margin-top: 8px; font-size: 1.1rem; font-weight: 800; background: #e8790f; color: #fff; border: 0; }
 .kcard .courier { display: flex; }
+
+/* Category manager (menu page) */
+.cat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cat-row { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: end; padding: 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+.cat-row.is-hidden { opacity: .6; background: transparent; }
+.cat-row__emoji, .cat-add__emoji input { font-size: 1.4rem; text-align: center; padding: 4px; border: 1.5px solid var(--line); border-radius: 10px; min-height: 40px; width: 100%; }
+.cat-add__emoji { flex: 0 0 4.5em !important; }
+.cat-row__count { align-self: center; white-space: nowrap; }
+.cat-jump a.is-hidden { opacity: .5; text-decoration: line-through; }
+@media (max-width: 720px) {
+  .cat-row { grid-template-columns: 3.2em minmax(0, 1fr); }
+  .cat-row > .field:nth-of-type(2), .cat-row__count, .cat-row .row-actions { grid-column: 1 / -1; }
+}

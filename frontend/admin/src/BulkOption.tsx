@@ -1,13 +1,15 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { API, CATEGORY_IDS, CATEGORY_LABELS, formatAgorot, type CategoryId } from '@pizza-sosi/contracts';
+import { API, formatAgorot, type CategoryId } from '@pizza-sosi/contracts';
 import { callAdmin } from './firebase';
 import type { AdminMenuItem } from './MenuEditor';
+import { useCategories } from './categories';
 
 type Active = 'keep' | 'on' | 'off';
 
 /** Change one topping on every item at once: price (whole / half) and on/off. Preview first, then apply. */
 export function BulkOption({ items }: { items: AdminMenuItem[] }) {
   const [open, setOpen] = useState(false);
+  const cats = useCategories();
   const [name, setName] = useState('');
   const [category, setCategory] = useState<CategoryId | ''>('');
   const [whole, setWhole] = useState('');
@@ -101,8 +103,8 @@ export function BulkOption({ items }: { items: AdminMenuItem[] }) {
               <span>רק בקטגוריה</span>
               <select value={category} onChange={(e) => (setCategory(e.target.value as CategoryId | ''), reset())}>
                 <option value="">כל התפריט</option>
-                {CATEGORY_IDS.map((c) => (
-                  <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                {cats.map((c) => (
+                  <option key={c.id} value={c.id}>{c.label}</option>
                 ))}
               </select>
             </label>

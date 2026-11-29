@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { MenuItem, StoreSettings } from '@pizza-sosi/contracts';
-import { DEFAULT_SCHEDULE, ITEM_TAG_LABELS } from '@pizza-sosi/contracts/constants';
-import { useEffect, useState } from 'react';
+import { DEFAULT_SCHEDULE, ITEM_TAG_LABELS, categoriesOf, type CategoryDef } from '@pizza-sosi/contracts/constants';
+import { useEffect, useMemo, useState } from 'react';
 import { menuDb, firebaseApp } from './firebase';
 
 /*
@@ -75,6 +75,7 @@ const STORE_DEFAULTS: StoreSettings = {
   deliveryZones: [],
   busy: null,
   cardPayments: 'off',
+  categories: [],
 };
 
 /** Opening hours & switches. Refreshed every minute so a change in the admin shows up quickly. */
@@ -105,4 +106,10 @@ export function useNow(everyMs = 30_000) {
 
 export function useBucket() {
   return useQuery({ queryKey: ['bucket'], staleTime: Infinity, queryFn: async () => (await firebaseApp()).bucket });
+}
+
+/** Menu categories in the owner's order (built-in ones until the owner changes them). */
+export function useCategories(): CategoryDef[] {
+  const store = useStoreSettings();
+  return useMemo(() => categoriesOf(store.data), [store.data]);
 }

@@ -9,9 +9,12 @@ import {
   DeleteMenuItemRequest,
   BulkUpdateOptionRequest,
   SetAvailabilityRequest,
+  CATEGORY_IDS,
+  categoriesOf,
   type OrderStatus,
 } from '@pizza-sosi/contracts';
 import { db, COL } from '../firebase.js';
+import { loadStoreSettings } from '../domain/store.js';
 import { secureCall } from '../security/callable.js';
 import { requireStaff } from '../security/auth.js';
 import { validate } from '../security/errors.js';
@@ -89,14 +92,27 @@ export const adminCorrectOrderStatus = secureCall<{ status: OrderStatus }>(async
 export const adminUpdateStoreSettings = secureCall<{ ok: true }>(async (req) => {
   const { uid } = requireStaff(req, ['owner', 'staff']);
   const patch = validate(UpdateStoreSettingsRequest, req.data);
+  if (patch.categories) await checkCategories(patch.categories);
   await db.collection(COL.settings).doc('store').set({ ...patch, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   await audit(uid, 'store.settings', 'store', patch);
   return { ok: true };
 });
 
+/** Built-in categories stay (they can be hidden), ids are unique, and a category that still has dishes can't be removed. */
+async function checkCategories(list: { id: string; label: string }[]) {
+  const ids = list.map((c) => c.id);
+  if (new Set(ids).size !== ids.length) throw new HttpsError('invalid-argument', 'יש קטגוריה כפולה');
+  const missing = CATEGORY_IDS.filter((c) => !ids.includes(c));
+  if (missing.length) throw new HttpsError('invalid-argument', 'אי אפשר למחוק קטגוריה מובנית – אפשר להסתיר אותה');
+  const used = new Set((await db.collection(COL.menuItems).select('category').get()).docs.map((d) => String(d.data().category)));
+  const removedInUse = [...used].filter((c) => !ids.includes(c));
+  if (removedInUse.length) throw new HttpsError('failed-precondition', 'יש מנות בקטגוריה שנמחקה – קודם להעביר אותן לקטגוריה אחרת');
+}
+
 export const adminUpsertMenuItem = secureCall<{ id: string }>(async (req) => {
   const { uid } = requireStaff(req, ['owner']);
   const input = validate(UpsertMenuItemRequest, req.data);
+  if (!categoriesOf(await loadStoreSettings()).some((c) => c.id === input.category)) throw new HttpsError('invalid-argument', 'הקטגוריה לא קיימת');
   // Option ids must be unique inside a group, and a default must point to one of the group's options.
   for (const g of input.addOnGroups) {
     const ids = g.options.map((o) => o.id).filter(Boolean);

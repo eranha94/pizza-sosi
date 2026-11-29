@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import type { MenuItem, ScreenBoard, StoreSettings } from '@pizza-sosi/contracts';
-import { CATEGORY_LABELS, ITEM_TAG_LABELS, storeStatus, formatTime } from '@pizza-sosi/contracts/constants';
+import { categoriesOf, categoryEmoji, categoryLabel, ITEM_TAG_LABELS, storeStatus, formatTime, type CategoryDef } from '@pizza-sosi/contracts/constants';
 import { imageUrl } from '../../lib/firebase';
 import { PizzaPreview, toppingsFromText } from '../../components/PizzaPreview';
 import { useScreenData, type ScreenData } from './useScreenData';
@@ -17,7 +17,6 @@ import './screen.css';
 const W = 1920;
 const H = 1080;
 const SITE = 'pizza-sosi.co.il';
-const CATEGORY_EMOJI: Record<string, string> = { pizzas: '🍕', specials: '⭐', toasts: '🥪', burgers: '🍔', salads: '🥗', drinks: '🥤' };
 
 export default function ScreenPage() {
   return <ScreenView data={useScreenData()} />;
@@ -28,7 +27,10 @@ export function ScreenView({ data, startAt = 0 }: { data: ScreenData | null; sta
   const scale = useCanvasScale();
   useKioskMode();
 
-  const menu = data?.menu;
+  const cats = useMemo(() => categoriesOf(data?.store), [data?.store]);
+  const rawMenu = data?.menu;
+  // Dishes of a category the owner hid stay off the screen too.
+  const menu = useMemo(() => rawMenu?.filter((m) => !cats.find((c) => c.id === m.category)?.hidden), [rawMenu, cats]);
   const screen = data?.screen;
   const slides = useMemo(() => (menu && screen ? buildSlides(menu, screen) : []), [menu, screen]);
   const { current, next, leaving, progressKey } = useCarousel(slides, (data?.screen.slideSeconds ?? 9) * 1000, startAt);
@@ -45,8 +47,8 @@ export function ScreenView({ data, startAt = 0 }: { data: ScreenData | null; sta
         <main className="tv-stage" aria-live="off">
           {!data && <div className="tv-loading">🍕</div>}
           {data && slides.length === 0 && <EmptyStage />}
-          {data && leaving && <SlideView key={`out-${leaving.key}`} slide={leaving} bucket={data.bucket} state="out" />}
-          {data && current && <SlideView key={current.key} slide={current} bucket={data.bucket} state="in" />}
+          {data && leaving && <SlideView key={`out-${leaving.key}`} slide={leaving} bucket={data.bucket} cats={cats} state="out" />}
+          {data && current && <SlideView key={current.key} slide={current} bucket={data.bucket} cats={cats} state="in" />}
           {data && current && (
             <div className="tv-progress" aria-hidden="true">
               <i key={progressKey} style={{ animationDuration: `${data.screen.slideSeconds}s` }} />
@@ -61,9 +63,9 @@ export function ScreenView({ data, startAt = 0 }: { data: ScreenData | null; sta
 
 /* ---------------- slides ---------------- */
 
-function SlideView({ slide, bucket, state }: { slide: Slide; bucket: string; state: 'in' | 'out' }) {
+function SlideView({ slide, bucket, cats, state }: { slide: Slide; bucket: string; cats: CategoryDef[]; state: 'in' | 'out' }) {
   const cls = `tv-slide tv-slide--${slide.kind} is-${state}`;
-  if (slide.kind === 'featured') return <Featured item={slide.item} bucket={bucket} className={cls} />;
+  if (slide.kind === 'featured') return <Featured item={slide.item} bucket={bucket} cats={cats} className={cls} />;
   if (slide.kind === 'promo')
     return (
       <section className={cls}>
@@ -75,7 +77,7 @@ function SlideView({ slide, bucket, state }: { slide: Slide; bucket: string; sta
   return (
     <section className={cls}>
       <header className="board__head">
-        <h2>{CATEGORY_LABELS[slide.category]}</h2>
+        <h2>{categoryLabel(cats, slide.category)}</h2>
         {slide.parts > 1 && (
           <span className="board__part">
             {slide.part}/{slide.parts}
@@ -111,7 +113,7 @@ function SlideView({ slide, bucket, state }: { slide: Slide; bucket: string; sta
   );
 }
 
-function Featured({ item, bucket, className }: { item: MenuItem; bucket: string; className: string }) {
+function Featured({ item, bucket, cats, className }: { item: MenuItem; bucket: string; cats: CategoryDef[]; className: string }) {
   const src = imageUrl(bucket, item.imagePath);
   const square = squareUrl(bucket, item.imagePath);
   const isPizza = item.category === 'pizzas' || item.category === 'specials';
@@ -119,7 +121,7 @@ function Featured({ item, bucket, className }: { item: MenuItem; bucket: string;
   return (
     <section className={`${className} ${src ? 'has-photo' : ''}`}>
       <div className={`feat__plate ${src ? 'feat__plate--photo' : isPizza ? 'is-spinning' : ''}`} aria-hidden="true">
-        {src ? <img src={square ?? src} alt="" decoding="async" onError={(e) => nextPhoto(e.currentTarget, bucket, item.imagePath)} /> : isPizza ? <PizzaPreview toppings={toppingsFromText(`${item.name} ${item.description}`)} /> : <span className="feat__emoji">{CATEGORY_EMOJI[item.category] ?? '🍽️'}</span>}
+        {src ? <img src={square ?? src} alt="" decoding="async" onError={(e) => nextPhoto(e.currentTarget, bucket, item.imagePath)} /> : isPizza ? <PizzaPreview toppings={toppingsFromText(`${item.name} ${item.description}`)} /> : <span className="feat__emoji">{categoryEmoji(cats, item.category)}</span>}
       </div>
       <div className="feat__text">
         {flag && (

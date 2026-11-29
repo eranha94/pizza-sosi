@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import {
   API,
-  CATEGORY_IDS,
-  CATEGORY_LABELS,
-  CATEGORY_SINGULAR,
+  categorySingular,
   WEEKDAY_NAMES,
   DEAL_THEMES,
   DEFAULT_LOYALTY,
@@ -18,6 +16,7 @@ import {
   type LoyaltySettings,
   type UpsertDealRequest,
 } from '@pizza-sosi/contracts';
+import { useCategories } from './categories';
 import { db, callAdmin } from './firebase';
 import { drawDeal, downloadDeal, type DealArtInput } from './dealArt';
 
@@ -178,6 +177,7 @@ function pickDeal(d: Omit<DealDoc, 'id'>): Omit<UpsertDealRequest, 'id'> {
 }
 
 function DealEditor({ deal, items, byId, onDone }: { deal: DealDoc | null; items: MenuItem[]; byId: Map<string, MenuItem>; onDone: () => void }) {
+  const cats = useCategories();
   const [d, setD] = useState<Omit<UpsertDealRequest, 'id'>>(() =>
     deal ? pickDeal(deal) : { title: '', description: '', components: [], priceAgorot: 0, active: true, weekdays: [], validFrom: null, validTo: null, order: 0, theme: 'red' },
   );
@@ -235,8 +235,8 @@ function DealEditor({ deal, items, byId, onDone }: { deal: DealDoc | null; items
               <div className="deal-comp deal-comp--add">
                 <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="פריט להוספה">
                   <option value="">בחירת פריט מהתפריט…</option>
-                  {CATEGORY_IDS.map((cat) => (
-                    <optgroup key={cat} label={CATEGORY_LABELS[cat]}>
+                  {cats.map(({ id: cat, label }) => (
+                    <optgroup key={cat} label={label}>
                       {items.filter((m) => m.category === cat && !d.components.some((c) => c.itemId === m.id)).map((m) => (
                         <option key={m.id} value={m.id}>{m.name} · {formatAgorot(m.priceAgorot)}{m.active ? '' : ' (לא פעיל)'}</option>
                       ))}
@@ -420,6 +420,7 @@ function Coupons() {
 /* ================= Loyalty ================= */
 
 function Loyalty() {
+  const cats = useCategories();
   const [s, setS] = useState<LoyaltySettings | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -469,7 +470,7 @@ function Loyalty() {
               <label className="field">
                 <span>מאיזו קטגוריה</span>
                 <select value={r.category} onChange={(e) => set({ reward: { ...r, category: e.target.value as typeof r.category } })}>
-                  {CATEGORY_IDS.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
+                  {cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
               </label>
               <label className="field"><span>עד סכום (₪, ריק = בלי הגבלה)</span><input inputMode="decimal" value={r.maxAgorot ? shekel(r.maxAgorot) : ''} onChange={(e) => set({ reward: { ...r, maxAgorot: Math.max(0, toAgorot(e.target.value || '0')) } })} /></label>
@@ -496,7 +497,7 @@ function Loyalty() {
           </div>
           <p>
             <strong>3 / {s.ordersRequired}</strong> · עוד {s.ordersRequired - 3} הזמנות ומגיע לך:{' '}
-            {loyaltyRewardLabel(s.reward, (id) => CATEGORY_SINGULAR[id as keyof typeof CATEGORY_SINGULAR] ?? id)}
+            {loyaltyRewardLabel(s.reward, (id) => categorySingular(cats, id))}
           </p>
         </div>
         <p className="muted small">הכרטיסייה מופיעה ללקוח בעמוד התשלום (אחרי שהקליד טלפון) ובעמוד מעקב ההזמנה. כשהיא מלאה, יש לו תיבת סימון &quot;לממש עכשיו&quot;.</p>

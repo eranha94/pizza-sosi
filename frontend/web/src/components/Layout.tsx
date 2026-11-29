@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
-import { formatAgorot, CATEGORY_IDS, CATEGORY_LABELS } from '@pizza-sosi/contracts/constants';
+import { formatAgorot, categoryLabel } from '@pizza-sosi/contracts/constants';
 import { useCart, cartCount, cartTotal } from '../store/cart';
 import { useActiveCategory } from '../store/ui';
-import { useMenu } from '../lib/menu';
+import { useMenu, useCategories } from '../lib/menu';
 import { StoreDot } from './StoreStatus';
 import { ThemeMenu } from './ThemeMenu';
 import { Footer } from './Footer';
@@ -57,10 +57,11 @@ export function Layout() {
   }, []);
 
   const hasDeals = useLiveDeals().length > 0;
+  const cats = useCategories();
   const categories = useMemo(() => {
     const present = new Set((menu.data ?? []).map((i) => i.category));
-    return [...(hasDeals ? (['deals'] as const) : []), ...CATEGORY_IDS.filter((c) => present.has(c))];
-  }, [menu.data, hasDeals]);
+    return [...(hasDeals ? ['deals'] : []), ...cats.filter((c) => !c.hidden && present.has(c.id)).map((c) => c.id)];
+  }, [menu.data, hasDeals, cats]);
 
   // Keep the active category visible in the scrollable bar (phones).
   useEffect(() => {
@@ -150,7 +151,7 @@ export function Layout() {
               {categories.map((c) => (
                 <li key={c}>
                   <a href={`/#cat-${c}`} data-cat={c} aria-current={active === c && location.pathname === '/' ? 'true' : undefined} onClick={(e) => onCategory(e, c)}>
-                    {c === 'deals' ? '🔥 מבצעים' : CATEGORY_LABELS[c]}
+                    {c === 'deals' ? '🔥 מבצעים' : categoryLabel(cats, c)}
                   </a>
                 </li>
               ))}

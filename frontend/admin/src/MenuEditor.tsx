@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { API, CATEGORY_IDS, CATEGORY_LABELS, formatAgorot, type MenuItem, type CategoryId, type UpsertMenuItemRequest } from '@pizza-sosi/contracts';
+import { API, formatAgorot, type MenuItem, type CategoryId, type UpsertMenuItemRequest } from '@pizza-sosi/contracts';
 import { db, callAdmin, bucket } from './firebase';
 import { photoUrl } from './image';
 import { ItemEditor } from './ItemEditor';
 import { BulkOption } from './BulkOption';
+import { CategoryManager } from './CategoryManager';
+import { useCategories } from './categories';
 
 export type AdminMenuItem = MenuItem & { deletedAt?: unknown };
 
@@ -55,14 +57,21 @@ export function MenuEditor() {
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [managing, setManaging] = useState(false);
+  const cats = useCategories();
 
   const byCat = useMemo(() => {
-    const m = new Map<CategoryId, AdminMenuItem[]>(CATEGORY_IDS.map((c) => [c, []]));
+    const m = new Map<CategoryId, AdminMenuItem[]>(cats.map((c) => [c.id, []]));
     const f = filter.trim();
     for (const it of items ?? []) if (!f || it.name.includes(f)) m.get(it.category)?.push(it);
     for (const list of m.values()) list.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'he'));
     return m;
-  }, [items, filter]);
+  }, [items, filter, cats]);
+  const counts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const it of items ?? []) m.set(it.category, (m.get(it.category) ?? 0) + 1);
+    return m;
+  }, [items]);
 
   async function run(key: string, fn: () => Promise<unknown>, ok?: string) {
     setBusy(key);
@@ -99,24 +108,41 @@ export function MenuEditor() {
         <h1>
           תפריט <span className="count">{items.length}</span>
         </h1>
-        <input className="search" type="search" placeholder="חיפוש פריט…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="חיפוש פריט" />
+        <div className="page-head__actions">
+          <input className="search" type="search" placeholder="חיפוש פריט…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="חיפוש פריט" />
+          <button className="btn btn--sm" onClick={() => setManaging((v) => !v)} aria-expanded={managing}>
+            🗂️ ניהול קטגוריות
+          </button>
+        </div>
       </div>
+      {managing && (
+        <CategoryManager
+          categories={cats}
+          counts={counts}
+          onClose={(text) => {
+            setManaging(false);
+            if (text) setMsg(text);
+          }}
+        />
+      )}
       <nav className="cat-jump" aria-label="קטגוריות">
-        {CATEGORY_IDS.map((c) => (
-          <a key={c} href={`#cat-${c}`} onClick={(e) => { e.preventDefault(); document.getElementById(`cat-${c}`)?.scrollIntoView({ behavior: 'smooth' }); }}>
-            {CATEGORY_LABELS[c]} <span className="count">{byCat.get(c)!.length}</span>
+        {cats.map(({ id: c, label, hidden }) => (
+          <a key={c} href={`#cat-${c}`} className={hidden ? 'is-hidden' : ''} onClick={(e) => { e.preventDefault(); document.getElementById(`cat-${c}`)?.scrollIntoView({ behavior: 'smooth' }); }}>
+            {label} <span className="count">{byCat.get(c)!.length}</span>
           </a>
         ))}
       </nav>
       {msg && <p className="saved" role="status">{msg}</p>}
       <BulkOption items={items} />
 
-      {CATEGORY_IDS.map((c) => {
+      {cats.map(({ id: c, label, emoji, hidden }) => {
         const list = byCat.get(c)!;
         return (
           <section key={c} id={`cat-${c}`} className="menu-cat" aria-labelledby={`cat-h-${c}`}>
             <div className="menu-cat__head">
-              <h2 id={`cat-h-${c}`}>{CATEGORY_LABELS[c]}</h2>
+              <h2 id={`cat-h-${c}`}>
+                {emoji} {label} {hidden && <span className="muted small">(מוסתרת באתר)</span>}
+              </h2>
               <button className="btn btn--sm" onClick={() => setEditing({ item: null, category: c })}>
                 + פריט חדש
               </button>

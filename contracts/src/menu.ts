@@ -2,8 +2,16 @@ import { z } from 'zod';
 
 import { CATEGORY_IDS, NOTIFY_STATUSES, ITEM_TAGS } from './constants.js';
 
-export const CategoryId = z.enum(CATEGORY_IDS);
+/** A built-in id (pizzas, toasts, …) or one the owner added in the admin (c_xxxxxx). */
+export const CategoryId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/, 'קטגוריה לא תקינה');
 export type CategoryId = z.infer<typeof CategoryId>;
+export const CategoryDefSchema = z.object({
+  id: CategoryId,
+  label: z.string().trim().min(1, 'חסר שם לקטגוריה').max(30),
+  singular: z.string().trim().max(30).default(''),
+  emoji: z.string().trim().max(8).default(''),
+  hidden: z.boolean().default(false),
+});
 
 const id = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
 
@@ -85,7 +93,7 @@ export const ScreenSettings = z.object({
   featuredItemIds: z.array(id).max(15).default([]),
   promos: z.array(ScreenPromo).max(8).default([]),
   /** Which categories get a full-screen price list. */
-  menuCategories: z.array(CategoryId).max(CATEGORY_IDS.length).default([...CATEGORY_IDS]),
+  menuCategories: z.array(CategoryId).max(30).default([...CATEGORY_IDS]),
   /** Order numbers being prepared / ready for pickup, along the side. */
   showReady: z.boolean().default(true),
   /** "Order online" QR code. */
@@ -132,6 +140,8 @@ export const StoreSettings = z.object({
   screen: ScreenSettings.optional(),
   /** Card payments on the site: off, test (only the owner's test phone, with ?paytest=1) or live. */
   cardPayments: z.enum(['off', 'test', 'live']).default('off'),
+  /** Menu categories in site order. Empty = the built-in ones (see categoriesOf). */
+  categories: z.array(CategoryDefSchema).max(30).default([]),
   /** Busy mode (see BusyMode in hours.ts). null = off. */
   busy: z
     .object({ until: z.number().int().positive(), extraMinutes: z.number().int().min(5).max(120), pauseDelivery: z.boolean() })

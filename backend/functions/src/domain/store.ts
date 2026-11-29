@@ -12,6 +12,7 @@ export const DEFAULT_STORE: StoreSettings = {
   deliveryZones: [],
   busy: null,
   cardPayments: 'off',
+  categories: [],
 };
 
 export async function loadStoreSettings(): Promise<StoreSettings> {

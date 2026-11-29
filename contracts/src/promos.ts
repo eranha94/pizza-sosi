@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORY_IDS } from './constants.js';
+
 
 const id = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -65,7 +65,7 @@ export type CheckCouponResponse = { code: string; type: 'percent' | 'amount'; va
 /* ---------- Loyalty card. `settings/loyalty` public read; cards in `loyalty/{phone}`, server only ---------- */
 
 export const LoyaltyRewardSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('item'), category: z.enum(CATEGORY_IDS), maxAgorot: z.number().int().min(0).max(100_000) }).strict(),
+  z.object({ type: z.literal('item'), category: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/), maxAgorot: z.number().int().min(0).max(100_000) }).strict(),
   z.object({ type: z.literal('amount'), amountAgorot: z.number().int().min(100).max(100_000) }).strict(),
   z.object({ type: z.literal('percent'), percent: z.number().int().min(1).max(100) }).strict(),
 ]);

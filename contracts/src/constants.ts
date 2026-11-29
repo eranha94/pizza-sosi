@@ -5,7 +5,7 @@
 export * from './money.js';
 export * from './hours.js';
 
-/** Order of the categories on the site. מיוחדים last. */
+/** The built-in categories (they can be renamed or hidden, not deleted). The owner can add more in the admin. */
 export const CATEGORY_IDS = ['pizzas', 'toasts', 'burgers', 'salads', 'drinks', 'specials'] as const;
 type Category = (typeof CATEGORY_IDS)[number];
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -25,6 +25,31 @@ export const CATEGORY_SINGULAR: Record<Category, string> = {
   salads: 'סלט',
   drinks: 'שתייה',
 };
+
+/** A menu category as the owner set it up (settings/store → categories; the order of the list is the order on the site). */
+export interface CategoryDef {
+  id: string;
+  label: string;
+  /** One item of the category, e.g. for "פיצה חינם". */
+  singular: string;
+  emoji: string;
+  /** Hidden from the site (its dishes too) – e.g. a seasonal category. */
+  hidden?: boolean;
+}
+const DEFAULT_EMOJI: Record<Category, string> = { pizzas: '🍕', specials: '⭐', toasts: '🥪', burgers: '🍔', salads: '🥗', drinks: '🥤' };
+export const DEFAULT_CATEGORIES: CategoryDef[] = CATEGORY_IDS.map((id) => ({ id, label: CATEGORY_LABELS[id], singular: CATEGORY_SINGULAR[id], emoji: DEFAULT_EMOJI[id] }));
+export const isBuiltInCategory = (id: string) => (CATEGORY_IDS as readonly string[]).includes(id);
+
+/** The categories in use: the owner's list, plus any built-in one missing from it (so nothing ever disappears). */
+export function categoriesOf(store: { categories?: CategoryDef[] | null } | null | undefined): CategoryDef[] {
+  const list = store?.categories?.length ? store.categories : DEFAULT_CATEGORIES;
+  const have = new Set(list.map((c) => c.id));
+  return [...list, ...DEFAULT_CATEGORIES.filter((c) => !have.has(c.id))];
+}
+export const categoryLabel = (cats: CategoryDef[], id: string) => cats.find((c) => c.id === id)?.label ?? (CATEGORY_LABELS as Record<string, string>)[id] ?? id;
+export const categorySingular = (cats: CategoryDef[], id: string) =>
+  cats.find((c) => c.id === id)?.singular || (CATEGORY_SINGULAR as Record<string, string>)[id] || categoryLabel(cats, id);
+export const categoryEmoji = (cats: CategoryDef[], id: string) => cats.find((c) => c.id === id)?.emoji || '🍽️';
 
 /**
  * Order flow (the owner moves it forward from the admin page):

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { MenuItem } from '@pizza-sosi/contracts';
-import { localParts, CATEGORY_SINGULAR } from '@pizza-sosi/contracts/constants';
+import { localParts, categorySingular, DEFAULT_CATEGORIES, type CategoryDef } from '@pizza-sosi/contracts/constants';
 import { applyDeals, dealIsOn, dealRegularPrice, loyaltyRewardLabel, type DealRule, type Discount, type LoyaltyReward } from '@pizza-sosi/contracts/pricing';
 import { menuDb } from './firebase';
 import { useMenu } from './menu';
@@ -97,4 +97,4 @@ export function useLoyaltyRules() {
   });
 }
 
-export const rewardText = (r: LoyaltyReward) => loyaltyRewardLabel(r, (id) => CATEGORY_SINGULAR[id as keyof typeof CATEGORY_SINGULAR] ?? id);
+export const rewardText = (r: LoyaltyReward, cats: CategoryDef[] = DEFAULT_CATEGORIES) => loyaltyRewardLabel(r, (id) => categorySingular(cats, id));

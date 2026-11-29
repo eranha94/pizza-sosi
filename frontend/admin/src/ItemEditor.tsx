@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { API, CATEGORY_IDS, CATEGORY_LABELS, ITEM_TAGS, ITEM_TAG_LABELS, type CategoryId, type MenuItem, type ItemTag } from '@pizza-sosi/contracts';
+import { API, categoryLabel, ITEM_TAGS, ITEM_TAG_LABELS, type CategoryId, type MenuItem, type ItemTag } from '@pizza-sosi/contracts';
 import { callAdmin, bucket } from './firebase';
 import { uploadMenuPhoto, photoUrl, fetchMenuPhoto } from './image';
 import { CropDialog, type Crop } from './CropDialog';
 import { toRequest, type AdminMenuItem } from './MenuEditor';
+import { useCategories } from './categories';
 
 /* Draft model: prices as text (₪) while typing; converted to agorot on save. */
 interface DOpt { id: string; name: string; whole: string; half: string; active: boolean }
@@ -43,6 +44,7 @@ export function ItemEditor({
   const [name, setName] = useState(item?.name ?? '');
   const [description, setDescription] = useState(item?.description ?? '');
   const [cat, setCat] = useState<CategoryId>(item?.category ?? category);
+  const cats = useCategories();
   const [price, setPrice] = useState(shek(item?.priceAgorot ?? null));
   const [active, setActive] = useState(item?.active ?? true);
   const [tags, setTags] = useState<ItemTag[]>(item?.tags ?? []);
@@ -208,7 +210,7 @@ export function ItemEditor({
     >
       <form onSubmit={onSubmit} className="editor__form" noValidate>
         <header className="editor__head">
-          <h2 id="editor-h">{item ? `עריכת ${item.name}` : `פריט חדש · ${CATEGORY_LABELS[cat]}`}</h2>
+          <h2 id="editor-h">{item ? `עריכת ${item.name}` : `פריט חדש · ${categoryLabel(cats, cat)}`}</h2>
           <button type="button" className="icon-btn" onClick={requestClose} aria-label="סגירה">
             ✕
           </button>
@@ -260,9 +262,10 @@ export function ItemEditor({
                 <label className="field">
                   <span>קטגוריה</span>
                   <select value={cat} onChange={(e) => touch(setCat)(e.target.value as CategoryId)}>
-                    {CATEGORY_IDS.map((c) => (
-                      <option key={c} value={c}>
-                        {CATEGORY_LABELS[c]}
+                    {cats.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.emoji} {c.label}
+                        {c.hidden ? ' (מוסתרת)' : ''}
                       </option>
                     ))}
                   </select>

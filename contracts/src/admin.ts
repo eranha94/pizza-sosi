@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORY_IDS, ITEM_TAGS } from './constants.js';
+import { ITEM_TAGS } from './constants.js';
 import { OrderStatus } from './orders.js';
 import { CategoryId, StoreSettings, DeliveryZone, ScreenSettings } from './menu.js';
 
@@ -31,6 +31,7 @@ export const UpdateStoreSettingsRequest = z
     screen: ScreenSettings.optional(),
     busy: StoreSettings.shape.busy.unwrap().optional(),
     cardPayments: StoreSettings.shape.cardPayments.unwrap().optional(),
+    categories: StoreSettings.shape.categories.unwrap().optional(),
   })
   .strict();
 export type UpdateStoreSettingsRequest = z.infer<typeof UpdateStoreSettingsRequest>;
@@ -83,7 +84,7 @@ export const DeleteMenuItemRequest = z.object({ id }).strict();
 export const BulkUpdateOptionRequest = z
   .object({
     optionName: z.string().trim().min(1).max(80),
-    category: z.enum(CATEGORY_IDS).optional(),
+    category: CategoryId.optional(),
     wholeAgorot: z.number().int().min(0).max(100_000).optional(),
     /** null = no half option any more; undefined = leave as is. */
     halfAgorot: z.number().int().min(0).max(100_000).nullable().optional(),
