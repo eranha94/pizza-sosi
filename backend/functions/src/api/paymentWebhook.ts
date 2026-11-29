@@ -95,6 +95,21 @@ export const paymentWebhook = onRequest({ region: FUNCTIONS_REGION, maxInstances
       });
       return 'paid';
     }
+    // The customer left the payment page (back) and the payment went through right after: the order is real – bring it back.
+    // Not when a coupon/reward was already given back on the cancel (a person checks those).
+    const leftPayPage = o.status === 'cancelled' && o.cancellation?.by === 'customer' && o.cancellation?.from === 'pending_payment';
+    if (leftPayPage && result.amountAgorot === o.totalAgorot && !o.couponRestored && !o.loyalty?.restored) {
+      t.update(orderRef, {
+        ...base,
+        status: 'placed',
+        'payment.status': 'approved',
+        'payment.paidAt': FieldValue.serverTimestamp(),
+        cancellation: FieldValue.delete(),
+        paidAfterCancel: true,
+        statusHistory: FieldValue.arrayUnion({ status: 'placed', at: new Date().toISOString(), by: 'payment' }),
+      });
+      return 'paid-after-cancel';
+    }
     // Paid, but something doesn't add up (amount, or the order was cancelled meanwhile): a person checks it.
     t.update(orderRef, { ...base, 'payment.status': 'review', needsReview: true });
     return 'review';

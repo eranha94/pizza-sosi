@@ -41,7 +41,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!payCancel) return;
     payingOrder.clear();
-    cancelOrder({ orderId: payCancel })
+    cancelOrder({ orderId: payCancel, unpaidOnly: true })
       .catch(() => {})
       .finally(() => {
         setPayCancelled(true);
@@ -58,7 +58,7 @@ export default function CheckoutPage() {
       setIdempotencyKey(crypto.randomUUID());
       if (!pending) return;
       payingOrder.clear();
-      cancelOrder({ orderId: pending }).catch(() => {});
+      cancelOrder({ orderId: pending, unpaidOnly: true }).catch(() => {});
       setPayCancelled(true);
     };
     window.addEventListener('pageshow', onShow);

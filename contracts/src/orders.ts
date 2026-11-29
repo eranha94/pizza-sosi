@@ -87,7 +87,8 @@ export const CreateOrderResponse = z.object({
 });
 export type CreateOrderResponse = z.infer<typeof CreateOrderResponse>;
 
-export const CancelOrderRequest = z.object({ orderId: id }).strict();
+/** unpaidOnly: from the checkout page (back from the payment page) – never cancels an order that is already paid. */
+export const CancelOrderRequest = z.object({ orderId: id, unpaidOnly: z.boolean().optional() }).strict();
 /** Look up an order by its (unguessable) id, e.g. from the WhatsApp tracking link on another device. */
 export const GetOrderStatusRequest = z.object({ orderId: id }).strict();
 export type GetOrderStatusRequest = z.infer<typeof GetOrderStatusRequest>;

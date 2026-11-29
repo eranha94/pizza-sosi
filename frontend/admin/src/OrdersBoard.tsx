@@ -237,6 +237,7 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
         ))}
       </ul>
       {o.note && <p className="knote">הערה: {o.note}</p>}
+      {o.paidAfterCancel && <p className="note--warn">⚠️ הלקוח יצא מדף התשלום ואז התשלום עבר – ההזמנה חזרה. כדאי לוודא שאין הזמנה כפולה.</p>}
       <p className="kcard__meta">
         {o.fulfillment === 'delivery' ? '🛵 משלוח' : '🛍️ איסוף'} · {paid ? 'שולם' : o.paymentMethod === 'on_site' ? 'לתשלום במקום' : 'אשראי – לבדוק'}
         {o.scheduled && o.readyAt && <span className="tag tag--scheduled">מתוזמנת ל־{formatTime(o.readyAt)}</span>}
@@ -435,6 +436,7 @@ function OrderCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: { 
         ))}
       </ul>
       {o.note && <p className="order__note">הערה להזמנה: {o.note}</p>}
+      {o.paidAfterCancel && <p className="note--warn">⚠️ הלקוח יצא מדף התשלום ואז התשלום עבר – ההזמנה חזרה. כדאי לוודא שאין הזמנה כפולה.</p>}
       {(o.discounts ?? []).length > 0 && (
         <ul className="order__discounts">
           {o.discounts!.map((d) => (

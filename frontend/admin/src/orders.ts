@@ -31,6 +31,8 @@ export interface AdminOrder {
   scheduled?: boolean;
   createdAt?: Timestamp | null;
   statusHistory?: { status: OrderStatus; at: string; by?: string; byName?: string }[];
+  /** Paid after the customer left the payment page (the order came back by itself). */
+  paidAfterCancel?: boolean;
   cancellation?: { by: 'customer' | 'staff' | 'system'; name?: string; reason?: string; from?: OrderStatus; at: string };
   discounts?: { kind: 'deal' | 'coupon' | 'loyalty'; label: string; amountAgorot: number }[];
 }
