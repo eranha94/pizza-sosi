@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { collection, onSnapshot, orderBy, query, where, limit } from 'firebase/firestore';
 import { API, ORDER_STATUS_LABELS, ORDER_STEPS, COVERAGE_LABELS, formatAgorot, formatTime, type OrderStatus } from '@pizza-sosi/contracts';
 import { db, callAdmin } from './firebase';
-import { isNew, isLate, dueAt, shouldStart, startAt, type AdminOrder, type ActiveOrders } from './orders';
+import { isNew, isLate, dueAt, shouldStart, startAt, cancelInfo, type AdminOrder, type ActiveOrders } from './orders';
+import { CancelDialog } from './CancelDialog';
 import { useKitchenMode } from './kitchen';
 import { SoldOut } from './SoldOut';
 import { BusyMode } from './BusyMode';
@@ -282,12 +283,15 @@ export function OrdersBoard({ orders, error, late, toStart, kitchenPrep, prepMin
   const kitchen = useKitchenMode();
   const [soldOut, setSoldOut] = useState(false);
 
-  async function move(order: AdminOrder, status: OrderStatus) {
-    if (status === 'cancelled' && !window.confirm(`לבטל את הזמנה #${order.number}? הלקוח יראה שההזמנה בוטלה.`)) return;
+  const [cancelling, setCancelling] = useState<AdminOrder | null>(null);
+
+  async function move(order: AdminOrder, status: OrderStatus, reason?: string) {
+    // Cancelling asks why first (the dialog calls back here with the reason).
+    if (status === 'cancelled' && reason === undefined) return setCancelling(order);
     setBusy(order.id);
     setActionError(null);
     try {
-      await callAdmin(API.adminSetOrderStatus, { orderId: order.id, status });
+      await callAdmin(API.adminSetOrderStatus, { orderId: order.id, status, ...(reason ? { reason } : {}) });
     } catch (e) {
       setActionError((e as Error).message);
     } finally {
@@ -328,6 +332,7 @@ export function OrdersBoard({ orders, error, late, toStart, kitchenPrep, prepMin
         </div>
       )}
       {(error || actionError) && <p className="error" role="alert">{error ?? actionError}</p>}
+      {cancelling && <CancelDialog order={cancelling} onConfirm={(r) => void move(cancelling, 'cancelled', r)} onClose={() => setCancelling(null)} />}
 
       <div className="board">
         {(kitchen.on ? KITCHEN_COLUMNS : COLUMNS).map((col) => {
@@ -460,6 +465,19 @@ function OrderCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: { 
   );
 }
 
+/** "Who cancelled and how" under a cancelled order. */
+export function CancelNote({ order }: { order: AdminOrder }) {
+  const c = cancelInfo(order);
+  if (!c) return null;
+  return (
+    <span className="cancel-note">
+      ביטל: <strong>{c.who}</strong>
+      {c.how && ` · ${c.how}`}
+      {c.at && ` · ${new Date(c.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`}
+    </span>
+  );
+}
+
 function History() {
   const [list, setList] = useState<AdminOrder[] | null>(null);
   useEffect(() => {
@@ -496,6 +514,7 @@ function History() {
             <td>
               {ORDER_STATUS_LABELS[o.status]}
               {o.paymentMethod === 'card' && <span className="muted small"> · 💳 {PAYMENT_LABEL[o.payment?.status ?? ''] ?? o.payment?.status ?? ''}</span>}
+              <CancelNote order={o} />
             </td>
             <td>
               <div className="row-actions">

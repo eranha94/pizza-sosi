@@ -9,7 +9,8 @@ export const STAFF_ROLES = ['owner', 'staff'] as const;
 export const StaffRole = z.enum(STAFF_ROLES);
 export type StaffRole = z.infer<typeof StaffRole>;
 
-export const SetOrderStatusRequest = z.object({ orderId: id, status: OrderStatus }).strict();
+/** reason: only with "cancelled" – why the staff cancelled (shown in history and reports). */
+export const SetOrderStatusRequest = z.object({ orderId: id, status: OrderStatus, reason: z.string().trim().max(120).optional() }).strict();
 export type SetOrderStatusRequest = z.infer<typeof SetOrderStatusRequest>;
 
 /** "Pressed by mistake": put the order back to an earlier step (the customer gets an apology). */

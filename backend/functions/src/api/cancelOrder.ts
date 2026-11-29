@@ -18,12 +18,15 @@ export const cancelOrder = secureCall<{ status: OrderStatus }>(async (req) => {
     const status = snap.data()!.status as OrderStatus;
     if (!customerCanCancel(status)) throw new HttpsError('failed-precondition', 'ההזמנה כבר בהכנה ואי אפשר לבטל אותה באתר. התקשרו אלינו');
     const paidByCard = snap.data()!.payment?.status === 'approved';
+    const at = new Date().toISOString();
     tx.update(ref, {
       status: 'cancelled',
       // Card refunds are done by staff from the admin page (or automatically once the provider is connected).
       refundRequired: paidByCard,
       updatedAt: FieldValue.serverTimestamp(),
-      statusHistory: FieldValue.arrayUnion({ status: 'cancelled', at: new Date().toISOString(), by: 'customer' }),
+      statusHistory: FieldValue.arrayUnion({ status: 'cancelled', at, by: 'customer' }),
+      // From the payment page (back / "cancel" there) the customer never paid; otherwise they cancelled on the tracking page.
+      cancellation: { by: 'customer', reason: status === 'pending_payment' ? 'יצא מדף התשלום בלי לשלם' : 'ביטל בעמוד מעקב ההזמנה', from: status, at },
     });
   });
   return { status: 'cancelled' };

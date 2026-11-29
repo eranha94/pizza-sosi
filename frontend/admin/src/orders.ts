@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, orderBy, query, where, limit, doc, type Timestamp } from 'firebase/firestore';
-import { activeBusy, type OrderStatus, type StoreSettings } from '@pizza-sosi/contracts';
+import { activeBusy, ORDER_STATUS_LABELS, type OrderStatus, type StoreSettings } from '@pizza-sosi/contracts';
 import { db } from './firebase';
 
 export interface AdminOrder {
@@ -30,7 +30,8 @@ export interface AdminOrder {
   readyAt?: number;
   scheduled?: boolean;
   createdAt?: Timestamp | null;
-  statusHistory?: { status: OrderStatus; at: string; by?: string }[];
+  statusHistory?: { status: OrderStatus; at: string; by?: string; byName?: string }[];
+  cancellation?: { by: 'customer' | 'staff' | 'system'; name?: string; reason?: string; from?: OrderStatus; at: string };
   discounts?: { kind: 'deal' | 'coupon' | 'loyalty'; label: string; amountAgorot: number }[];
 }
 
@@ -246,3 +247,29 @@ export function useActiveOrders() {
 }
 
 export type ActiveOrders = ReturnType<typeof useActiveOrders>;
+
+/** Reasons offered when staff cancel an order (free text is also allowed). */
+export const CANCEL_REASONS = ['הלקוח ביקש לבטל (טלפון)', 'חסר מוצר / אזל', 'הלקוח לא ענה / לא הגיע', 'הזמנה כפולה', 'הזמנת בדיקה', 'עומס במטבח'] as const;
+
+/**
+ * Who cancelled an order and how, in words. Orders from before this was recorded are worked out
+ * from the status history (customer / system / a staff member).
+ */
+export function cancelInfo(o: AdminOrder): { who: string; how: string; at: number | null } | null {
+  if (o.status !== 'cancelled') return null;
+  const c = o.cancellation;
+  const h = [...(o.statusHistory ?? [])].reverse().find((x) => x.status === 'cancelled');
+  const atIso = c?.at ?? h?.at;
+  const at = atIso ? Date.parse(atIso) : null;
+  const by = c?.by ?? (h?.by === 'customer' ? 'customer' : h?.by === 'system' ? 'system' : h?.by ? 'staff' : null);
+  const hist = o.statusHistory ?? [];
+  const before = c?.from ?? (h ? hist[hist.indexOf(h) - 1]?.status : undefined);
+  const stage = before && before !== 'pending_payment' ? ` (בשלב "${ORDER_STATUS_LABELS[before]}")` : '';
+  if (by === 'customer') {
+    const how = c?.reason || (before === 'pending_payment' || o.payment?.status === 'pending' ? 'יצא מדף התשלום בלי לשלם' : 'ביטל בעמוד מעקב ההזמנה');
+    return { who: 'הלקוח', how: how + stage, at };
+  }
+  if (by === 'system') return { who: 'המערכת', how: (c?.reason || 'דף התשלום לא נפתח') + stage, at };
+  if (by === 'staff') return { who: c?.name || h?.byName || 'צוות (אדמין)', how: (c?.reason || 'בלי סיבה') + stage, at };
+  return { who: 'לא ידוע', how: '', at };
+}

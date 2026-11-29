@@ -22,19 +22,30 @@ import { audit } from '../security/audit.js';
 import { canTransition, correctionTargets } from '../domain/orderState.js';
 import { refreshScreenBoard } from '../domain/screenBoard.js';
 
+/** A readable name for the staff member (name, else the email's user part, else the phone). */
+function staffName(token: { name?: unknown; email?: unknown; phone_number?: unknown }): string {
+  if (typeof token.name === 'string' && token.name.trim()) return token.name.trim().slice(0, 40);
+  if (typeof token.email === 'string' && token.email) return token.email.split('@')[0]!.slice(0, 40);
+  if (typeof token.phone_number === 'string') return token.phone_number;
+  return '';
+}
+
 export const adminSetOrderStatus = secureCall<{ status: OrderStatus }>(async (req) => {
   const { uid } = requireStaff(req);
-  const { orderId, status } = validate(SetOrderStatusRequest, req.data);
+  const { orderId, status, reason } = validate(SetOrderStatusRequest, req.data);
   const ref = db.collection(COL.orders).doc(orderId);
+  const name = staffName(req.auth!.token);
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError('not-found', 'ההזמנה לא נמצאה');
     const from = snap.data()!.status as OrderStatus;
     if (!canTransition(from, status, snap.data()!.fulfillment)) throw new HttpsError('failed-precondition', `אי אפשר לעבור מ-${from} ל-${status}`);
+    const at = new Date().toISOString();
     tx.update(ref, {
       status,
       updatedAt: FieldValue.serverTimestamp(),
-      statusHistory: FieldValue.arrayUnion({ status, at: new Date().toISOString(), by: uid }),
+      statusHistory: FieldValue.arrayUnion({ status, at, by: uid, ...(name ? { byName: name } : {}) }),
+      ...(status === 'cancelled' ? { cancellation: { by: 'staff', uid, name, reason: reason || '', from, at } } : {}),
     });
   });
   await Promise.all([audit(uid, 'order.status', orderId, { status }), refreshScreenBoard()]);
@@ -82,6 +93,7 @@ export const adminCorrectOrderStatus = secureCall<{ status: OrderStatus }>(async
       updatedAt: FieldValue.serverTimestamp(),
       statusHistory: history.filter((h) => !undone(h.status)),
       correction: { from, to: status, at: now, by: uid, seq: (o.correction?.seq ?? 0) + 1 },
+      ...(from === 'cancelled' ? { cancellation: FieldValue.delete() } : {}),
       ...clearClaims,
     });
   });

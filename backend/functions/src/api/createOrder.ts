@@ -212,6 +212,7 @@ export const createOrder = secureCall<CreateOrderResponse>(async (req) => {
         status: 'cancelled',
         updatedAt: FieldValue.serverTimestamp(),
         statusHistory: FieldValue.arrayUnion({ status: 'cancelled', at: new Date().toISOString(), by: 'system' }),
+        cancellation: { by: 'system', reason: 'דף התשלום לא נפתח', from: status, at: new Date().toISOString() },
       });
       throw new HttpsError('unavailable', 'דף התשלום לא נפתח כרגע. אפשר לנסות שוב או לבחור תשלום במקום');
     }

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, orderBy, query, where, Timestamp } from 'firebase/firestore';
 import { formatAgorot, localParts, zonedToEpoch, WEEKDAY_NAMES, COVERAGE_LABELS } from '@pizza-sosi/contracts';
 import { db } from './firebase';
-import type { AdminOrder } from './orders';
+import { cancelInfo, type AdminOrder } from './orders';
+import { CancelNote } from './OrdersBoard';
 
 /*
  * Reports for the owner: any period (today, yesterday, 7 / 30 days, this month, or a custom range),
@@ -111,6 +112,11 @@ function stats(orders: AdminOrder[], from: string, to: string) {
 }
 
 /** One final status per order: completed, cancelled, or still open (never closed in the board). */
+const cancelText = (o: AdminOrder) => {
+  const c = cancelInfo(o);
+  return c ? `${c.who}${c.how ? ` – ${c.how}` : ''}` : '';
+};
+
 export function finalStatus(o: AdminOrder): { label: string; tone: 'done' | 'cancelled' | 'open' } {
   if (o.status === 'completed') return { label: 'הושלמה', tone: 'done' };
   if (o.status === 'cancelled') return { label: 'בוטלה', tone: 'cancelled' };
@@ -157,6 +163,7 @@ function Transactions({ orders, multiDay }: { orders: AdminOrder[]; multiDay: bo
                   <span className={`tx__pay ${pay.warn ? 'tx__pay--warn' : ''}`}>{pay.label}</span>
                   <strong className="tx__total">{formatAgorot(o.totalAgorot)}</strong>
                 </summary>
+                {o.status === 'cancelled' && <p className="tx__cancel"><CancelNote order={o} /></p>}
                 <table className="tx__lines">
                   <tbody>
                     {o.lines.map((l, i) => (
@@ -235,7 +242,7 @@ function downloadCsv(orders: AdminOrder[], from: string, to: string) {
     const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
     return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
-  const head = ['מספר', 'תאריך', 'שעה', 'סטטוס סופי', 'לקוח', 'טלפון', 'קבלה', 'אזור', 'תשלום', 'סכום (₪)', 'פריטים'];
+  const head = ['מספר', 'תאריך', 'שעה', 'סטטוס סופי', 'לקוח', 'טלפון', 'קבלה', 'אזור', 'תשלום', 'סכום (₪)', 'פריטים', 'ביטול'];
   const rows = orders.map((o) => {
     const ms = o.createdAt?.toMillis?.() ?? 0;
     const p = localParts(new Date(ms));
@@ -243,7 +250,7 @@ function downloadCsv(orders: AdminOrder[], from: string, to: string) {
     const lines = o.lines
       .map((l) => `${l.quantity}× ${l.name}${l.addOns.length ? ` (${l.addOns.map(addOnText).join(', ')})` : ''}${l.lineTotalAgorot !== undefined ? ` = ${formatAgorot(l.lineTotalAgorot)}` : ''}`)
       .join(' | ');
-    return [o.number, p.date, time, finalStatus(o).label, o.customerName, o.contact?.phone, o.fulfillment === 'delivery' ? 'משלוח' : 'איסוף', o.address?.zoneName, paymentText(o).label.replace(/^\S+ /, ''), (o.totalAgorot / 100).toFixed(2), lines];
+    return [o.number, p.date, time, finalStatus(o).label, o.customerName, o.contact?.phone, o.fulfillment === 'delivery' ? 'משלוח' : 'איסוף', o.address?.zoneName, paymentText(o).label.replace(/^\S+ /, ''), (o.totalAgorot / 100).toFixed(2), lines, cancelText(o)];
   });
   const csv = '﻿' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
