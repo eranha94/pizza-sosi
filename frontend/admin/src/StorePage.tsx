@@ -82,6 +82,7 @@ export function StorePage() {
         <Overrides settings={settings} />
         <Delivery key={JSON.stringify(settings.deliveryZones)} settings={settings} />
         <WhatsappNotify key={settings.whatsappStatuses.join()} settings={settings} />
+        <Courier />
       </div>
     </div>
   );
@@ -389,6 +390,69 @@ function WhatsappNotify({ settings }: { settings: StoreSettings }) {
         שמירה
       </button>
       <Msg msg={msg} />
+    </section>
+  );
+}
+
+/** The courier's WhatsApp number for the "🛵 קריאה לשליח" button (owner only, kept private). */
+function Courier() {
+  const [loaded, setLoaded] = useState<{ phone: string; city: string } | null>(null);
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, 'settings', 'courier'),
+        (snap) => {
+          const d = { phone: String(snap.data()?.phone ?? ''), city: String(snap.data()?.city ?? '') };
+          setLoaded(d);
+          setPhone(d.phone);
+          setCity(d.city);
+        },
+        () => setLoaded({ phone: '', city: '' }),
+      ),
+    [],
+  );
+  async function onSave(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      await callAdmin(API.adminUpdateCourier, { phone, city });
+      setMsg({ text: 'נשמר', ok: true });
+    } catch (err) {
+      setMsg({ text: (err as Error).message, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card" aria-labelledby="courier-h">
+      <h2 id="courier-h">🛵 שליח</h2>
+      <p className="muted small">
+        בהזמנות משלוח יופיע כפתור &quot;קריאה לשליח&quot;. לחיצה שולחת לשליח וואטסאפ מהמספר העסקי: מספר הזמנה, שם וטלפון הלקוח, הכתובת, כמה לגבות,
+        וכפתור ניווט ב-Waze.
+      </p>
+      {!loaded ? (
+        <p className="muted">טוען…</p>
+      ) : (
+        <form onSubmit={onSave} className="stack">
+          <label className="field">
+            <span>נייד השליח</span>
+            <input type="tel" inputMode="tel" dir="ltr" placeholder="05XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>עיר לניווט (מתווסף לכתובת ב-Waze)</span>
+            <input value={city} maxLength={40} placeholder="דאלית אל-כרמל" onChange={(e) => setCity(e.target.value)} />
+          </label>
+          <button className="btn" disabled={busy || (phone === loaded.phone && city === loaded.city)}>
+            שמירה
+          </button>
+          <Msg msg={msg} />
+        </form>
+      )}
     </section>
   );
 }

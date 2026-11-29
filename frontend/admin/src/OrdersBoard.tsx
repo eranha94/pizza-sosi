@@ -86,6 +86,37 @@ function RefundButton({ order }: { order: AdminOrder }) {
   );
 }
 
+const COURIER_STATUSES = new Set(['accepted', 'preparing', 'almost_ready', 'ready', 'out_for_delivery']);
+const hhmmOf = (ms: number) => new Date(ms).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
+
+/** Delivery orders: one press sends the courier a WhatsApp – "ready for pickup, please come" with the address. */
+function CourierButton({ order, big }: { order: AdminOrder; big?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (order.fulfillment !== 'delivery' || !COURIER_STATUSES.has(order.status)) return null;
+  const called = order.courierCalledAt;
+  async function call() {
+    if (called && !window.confirm(`כבר נשלחה הודעה לשליח ב-${hhmmOf(called)}. לשלוח שוב?`)) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await callAdmin(API.adminCallCourier, { orderId: order.id });
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <span className="courier">
+      <button type="button" className={`btn ${big ? 'kbtn-courier' : 'btn--sm btn--courier'} ${called ? 'is-called' : ''}`} disabled={busy} onClick={call}>
+        {busy ? 'שולח…' : called ? `✓ שליח נקרא ${hhmmOf(called)}` : '🛵 קריאה לשליח'}
+      </button>
+      {err && <span className="error small" role="alert">{err}</span>}
+    </span>
+  );
+}
+
 /** The "pressed by mistake" button: opens the earlier steps, one tap puts the order back there. */
 function MistakeButton({ order }: { order: AdminOrder }) {
   const [open, setOpen] = useState(false);
@@ -229,6 +260,7 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
           <MistakeButton order={o} />
         </div>
       )}
+      <CourierButton order={o} big />
     </li>
   );
 }
@@ -422,6 +454,7 @@ function OrderCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: { 
           </button>
         )}
       </div>
+      <CourierButton order={o} />
       <MistakeButton order={o} />
     </li>
   );

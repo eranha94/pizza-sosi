@@ -13,6 +13,7 @@ export interface AdminOrder {
   paymentMethod: 'card' | 'on_site';
   payment?: { status?: string; cardSuffix?: string; paidAgorot?: number };
   needsReview?: boolean;
+  courierCalledAt?: number;
   totalAgorot: number;
   lines: {
     name: string;

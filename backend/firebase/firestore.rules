@@ -37,6 +37,11 @@ service cloud.firestore {
     }
 
     // Card-payment test phone: owner only
+    match /settings/courier {
+      allow read: if isStaff() && request.auth.token.role == 'owner';
+      allow write: if false;
+    }
+
     match /settings/payments {
       allow read: if isStaff() && request.auth.token.role == 'owner';
       allow write: if false;

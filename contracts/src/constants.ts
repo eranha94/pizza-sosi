@@ -101,6 +101,8 @@ export const API = {
   adminUpdateLoyalty: 'adminUpdateLoyalty',
   checkCoupon: 'checkCoupon',
   adminUpdatePayments: 'adminUpdatePayments',
+  adminUpdateCourier: 'adminUpdateCourier',
+  adminCallCourier: 'adminCallCourier',
   adminRefundOrder: 'adminRefundOrder',
   getLoyalty: 'getLoyalty',
   adminUpdateStoreSettings: 'adminUpdateStoreSettings',

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isUnapprovedTemplate } from '../src/notify/whatsapp.js';
+import { courierMessage, oneLine } from '../src/api/courier.js';
 import type { MenuItem } from '@pizza-sosi/contracts';
 import { priceCart, PricingError } from '../src/domain/pricing.js';
 import { correctionTargets, canTransition, customerCanCancel, initialStatus } from '../src/domain/orderState.js';
@@ -281,5 +282,24 @@ describe('add-on group limits', () => {
   });
   it('refuses more than the limit', () => {
     expect(() => priceCart(line(['a', 'c', 'd']), menu, 0)).toThrow(PricingError);
+  });
+});
+
+describe('courier message', () => {
+  const base = { number: 1042, status: 'ready', fulfillment: 'delivery', customerName: 'דנה\nכהן', contact: { phone: '0501234567' }, address: { street: 'הרצל', houseNumber: '5', apartment: '3', notes: 'קומה 2\tשער', zoneName: '' }, totalAgorot: 8500 };
+  it('cash order: amount to collect, no line breaks, Waze search with the city', () => {
+    const m = courierMessage({ ...base, paymentMethod: 'on_site' }, 'דאלית אל-כרמל');
+    expect(m.params[0]).toBe('1042');
+    expect(m.params[1]).toBe('דנה כהן');
+    expect(m.params[3]).toBe('הרצל 5, דירה 3, (קומה 2 שער)');
+    expect(m.params[4]).toContain('85');
+    expect(decodeURIComponent(m.waze)).toBe('הרצל 5 דאלית אל-כרמל');
+    expect(m.params.every((p) => !/[\n\t]/.test(p))).toBe(true);
+  });
+  it('paid online: nothing to collect', () => {
+    expect(courierMessage({ ...base, paymentMethod: 'card', payment: { status: 'approved' } }, '').params[4]).toBe('שולם אונליין – אין גבייה');
+  });
+  it('oneLine never returns empty', () => {
+    expect(oneLine('   ')).toBe('-');
   });
 });

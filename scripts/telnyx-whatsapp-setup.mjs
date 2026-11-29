@@ -24,6 +24,7 @@ const { values } = parseArgs({
     from: { type: 'string' },
     profile: { type: 'string' },
     suffix: { type: 'string' },
+    courier: { type: 'boolean', default: false },
   },
 });
 const key = process.env.TELNYX_API_KEY;
@@ -72,7 +73,7 @@ async function listOurs() {
   return (r.json.data ?? []).filter((t) => String(t.name).startsWith('pizza_sosi_'));
 }
 
-if (values.templates || values.status) {
+if (values.templates || values.status || values.courier) {
   if (!key) fail('set TELNYX_API_KEY first (read -s TELNYX_API_KEY && export TELNYX_API_KEY)');
 }
 
@@ -97,6 +98,31 @@ if (values.templates) {
         { type: 'BODY', text, example: { body_text: [example ?? ['דנה', '1042']] } },
         ...(SUFFIX ? [{ type: 'FOOTER', text: FOOTER }] : []),
         { type: 'BUTTONS', buttons: [{ type: 'URL', text: button ?? 'מעקב אחרי ההזמנה', url: `${site}/order/{{1}}`, example: [`${site}/order/abc123`] }] },
+      ],
+    });
+    console.log(r.ok ? `✓ ${name}: submitted (${r.json.data?.status ?? 'PENDING'})` : `✗ ${name}: ${r.error}`);
+  }
+}
+
+// --courier: the "🛵 קריאה לשליח" message (one version, sent by the admin button). Button = Waze to the address.
+if (values.courier) {
+  if (!/^\d+$/.test(values.waba ?? '')) fail('--waba <digits> is required');
+  const name = 'pizza_sosi_courier_pickup';
+  if ((await listOurs()).some((t) => t.name === name)) console.log(`• ${name}: already exists`);
+  else {
+    const r = await telnyx('/whatsapp/message_templates', {
+      waba_id: values.waba,
+      name,
+      category: 'UTILITY',
+      language: 'he',
+      components: [
+        {
+          type: 'BODY',
+          text: 'משלוח מוכן לאיסוף בפיצה סוסי 🛵 נא להגיע.\nהזמנה #{{1}}\nלקוח: {{2}}, {{3}}\nכתובת: {{4}}\nלגבייה: {{5}}\nתודה!',
+          example: { body_text: [['1042', 'דנה', '0501234567', 'הרצל 5, דירה 3', '85 ₪ (תשלום במקום)']] },
+        },
+        { type: 'FOOTER', text: FOOTER },
+        { type: 'BUTTONS', buttons: [{ type: 'URL', text: 'ניווט ב-Waze', url: 'https://waze.com/ul?navigate=yes&q={{1}}', example: ['https://waze.com/ul?navigate=yes&q=%D7%94%D7%A8%D7%A6%D7%9C%205'] }] },
       ],
     });
     console.log(r.ok ? `✓ ${name}: submitted (${r.json.data?.status ?? 'PENDING'})` : `✗ ${name}: ${r.error}`);

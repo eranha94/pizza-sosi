@@ -115,4 +115,16 @@ export const UpdatePaymentsRequest = z
       .pipe(z.string().regex(/^(0\d{8,9})?$/, 'מספר טלפון לא תקין')),
   })
   .strict();
+/** The courier's phone (owner only). Empty = no courier button. */
+export const UpdateCourierRequest = z
+  .object({
+    phone: z
+      .string()
+      .transform((s) => s.replace(/[\s-]/g, ''))
+      .pipe(z.string().regex(/^(05\d{8})?$/, 'מספר נייד לא תקין (05XXXXXXXX)')),
+    /** Added to the address for the Waze button, so "הרצל 5" opens in the right town. */
+    city: z.string().trim().max(40).default(''),
+  })
+  .strict();
+export const CallCourierRequest = z.object({ orderId: z.string().min(1).max(64).regex(/^[A-Za-z0-9]+$/) }).strict();
 export const RefundOrderRequest = z.object({ orderId: z.string().min(1).max(64).regex(/^[A-Za-z0-9]+$/) }).strict();

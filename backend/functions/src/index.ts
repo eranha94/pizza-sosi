@@ -30,3 +30,4 @@ export {
 } from './api/promos.js';
 export { onOrderLoyalty } from './api/loyalty.js';
 export { adminUpdatePayments, adminRefundOrder } from './api/payments.js';
+export { adminUpdateCourier, adminCallCourier } from './api/courier.js';
