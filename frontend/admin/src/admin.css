@@ -155,7 +155,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
 .tag--delivery { background: #e3efff; color: var(--blue); }
 .tag--scheduled { background: #efe6ff; color: #6a2fc7; }
 .tag--late { background: #fde4e1; color: var(--danger); }
-.history { width: 100%; border-collapse: collapse; background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); font-size: .9rem; }
+.history { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); font-size: .9rem; }
+/* No overflow:hidden (it clipped the "נלחץ בטעות" menu) – round the corner cells instead */
+.history thead th:first-child { border-start-start-radius: var(--radius); }
+.history thead th:last-child { border-start-end-radius: var(--radius); }
+.history tbody tr:last-child td { border-bottom: 0; }
 .history th, .history td { padding: 8px 10px; text-align: start; border-bottom: 1px solid var(--line); }
 .history th { background: var(--bg); }
 .history .is-cancelled td { color: var(--soft); text-decoration: line-through; }
@@ -416,7 +420,8 @@ body.kitchen .empty { color: rgb(255 255 255 / .6); }
 .row-actions { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; justify-content: flex-start; }
 .row-actions > * { flex: none; }
 .row-actions .mistake { margin: 0; position: relative; }
-.history .mistake__menu { position: absolute; z-index: 20; inset-inline-start: 0; top: calc(100% + 6px); width: max-content; max-width: 80vw; background: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.14); }
+/* Opens toward the table (the button sits at its far edge), solid and above the next rows */
+.history .mistake__menu { position: absolute; z-index: 20; inset-inline-end: 0; top: calc(100% + 6px); width: max-content; max-width: min(420px, 90vw); background: #fff; border-style: solid; box-shadow: 0 10px 24px rgba(0,0,0,.18); }
 .row-actions .error { white-space: normal; }
 
 /* Scheduled order: time to start making it. */
