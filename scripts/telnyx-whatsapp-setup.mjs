@@ -165,4 +165,4 @@ if (values.enable) {
   console.log(`✓ ${values.project}: order updates now go out through Telnyx from ${values.from}`);
 }
 
-if (!values.templates && !values.status && !values.enable) fail('nothing to do: use --templates, --status or --enable (see the top of this file)');
+if (!values.templates && !values.status && !values.enable && !values.courier) fail('nothing to do: use --templates, --courier, --status or --enable (see the top of this file)');
