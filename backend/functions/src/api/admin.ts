@@ -75,7 +75,9 @@ export const adminCorrectOrderStatus = secureCall<{ status: OrderStatus }>(async
     if (Date.now() - created > CORRECTION_WINDOW_MS) throw new HttpsError('failed-precondition', 'אפשר לתקן סטטוס רק ב-24 השעות הראשונות של ההזמנה');
     type H = { status: OrderStatus; at: string; by?: string };
     const history = (o.statusHistory ?? []) as H[];
-    if (from === 'cancelled' && history.some((h) => h.status === 'cancelled' && h.by === 'customer'))
+    // A customer's own cancel stays – unless the card payment went through anyway (left the payment page while it was processing).
+    const paid = ['approved', 'review'].includes(o.payment?.status) && o.payment?.paidAgorot === o.totalAgorot;
+    if (from === 'cancelled' && !paid && history.some((h) => h.status === 'cancelled' && h.by === 'customer'))
       throw new HttpsError('failed-precondition', 'הלקוח ביטל את ההזמנה בעצמו – אי אפשר להחזיר אותה');
     if (!correctionTargets(from, fulfillment).includes(status))
       throw new HttpsError('failed-precondition', 'אפשר להחזיר הזמנה רק לשלב שלפני הסטטוס הנוכחי');
@@ -94,6 +96,8 @@ export const adminCorrectOrderStatus = secureCall<{ status: OrderStatus }>(async
       statusHistory: history.filter((h) => !undone(h.status)),
       correction: { from, to: status, at: now, by: uid, seq: (o.correction?.seq ?? 0) + 1 },
       ...(from === 'cancelled' ? { cancellation: FieldValue.delete() } : {}),
+      // Brought back a paid order: its payment is fine now, nothing to refund.
+      ...(from === 'cancelled' && paid ? { 'payment.status': 'approved', needsReview: false, refundRequired: false } : {}),
       ...clearClaims,
     });
   });

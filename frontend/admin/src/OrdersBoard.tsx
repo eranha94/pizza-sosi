@@ -42,7 +42,9 @@ function correctionTargets(o: AdminOrder): OrderStatus[] {
   const steps = ORDER_STEPS[o.fulfillment] as readonly OrderStatus[];
   if (o.status === 'cancelled') {
     const byCustomer = (o.statusHistory ?? []).some((h) => h.status === 'cancelled' && h.by === 'customer');
-    return byCustomer ? [] : [...steps];
+    // …unless the card payment went through anyway: then the order is real and can be brought back.
+    const paid = ['approved', 'review'].includes(o.payment?.status ?? '') && o.payment?.paidAgorot === o.totalAgorot;
+    return byCustomer && !paid ? [] : [...steps];
   }
   if (o.status === 'completed') return [...steps];
   const i = steps.indexOf(o.status);
