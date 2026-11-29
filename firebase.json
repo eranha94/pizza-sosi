@@ -29,7 +29,8 @@
       "cleanUrls": true,
       "trailingSlash": false,
       "ignore": [
-        "**/.*",
+        "**/.DS_Store",
+        "**/.git*",
         "**/*.map"
       ],
       "rewrites": [
