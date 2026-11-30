@@ -7,7 +7,7 @@ import { secureCall } from '../security/callable.js';
 import { requireStaff } from '../security/auth.js';
 import { validate } from '../security/errors.js';
 import { audit } from '../security/audit.js';
-import { loadWhatsappConfig, sendTemplate, toWhatsappNumber, COURIER_TEMPLATE } from '../notify/whatsapp.js';
+import { loadWhatsappConfig, sendTemplate, toWhatsappNumber, isUnapprovedTemplate, COURIER_TEMPLATE, COURIER_TEMPLATE_SPLIT } from '../notify/whatsapp.js';
 
 /*
  * "🛵 קריאה לשליח": one press on a delivery order sends the courier a WhatsApp from the business number –
@@ -37,21 +37,31 @@ type OrderDoc = {
   paymentMethod?: string;
   payment?: { status?: string };
   totalAgorot: number;
+  deliveryFeeAgorot?: number;
 };
 
-/** The message parts: [number, name, phone, address, collect] and the Waze search text. */
+/**
+ * The message parts and the Waze search text.
+ * split: [number, name, phone, address, order cost, delivery fee, collect] for the new template;
+ * params: [number, name, phone, address, collect-with-breakdown] for the original one.
+ */
 export function courierMessage(o: OrderDoc, city: string) {
   const a = o.address ?? {};
   const street = [a.street, a.houseNumber].filter(Boolean).join(' ');
   const address = [street, a.apartment ? `דירה ${a.apartment}` : '', a.zoneName ?? '', a.notes ? `(${a.notes})` : ''].filter(Boolean).join(', ');
+  const fee = Math.max(0, Math.min(o.deliveryFeeAgorot ?? 0, o.totalAgorot));
+  const food = o.totalAgorot - fee;
   const collect =
     o.paymentMethod === 'card'
       ? o.payment?.status === 'approved'
         ? 'שולם אונליין – אין גבייה'
         : 'תשלום אונליין לא אושר – לבדוק בחנות'
       : `${formatAgorot(o.totalAgorot)} (תשלום במקום)`;
+  const feeText = fee ? formatAgorot(fee) : 'חינם';
+  const head = [String(o.number), oneLine(o.customerName ?? ''), oneLine(o.contact?.phone ?? '', 20), oneLine(address, 200)];
   return {
-    params: [String(o.number), oneLine(o.customerName ?? ''), oneLine(o.contact?.phone ?? '', 20), oneLine(address, 200), oneLine(collect, 60)],
+    split: [...head, formatAgorot(food), feeText, oneLine(collect, 60)],
+    params: [...head, oneLine(`${collect} | הזמנה ${formatAgorot(food)} + משלוח ${feeText}`, 120)],
     waze: encodeURIComponent([street, city].filter(Boolean).join(' ')),
   };
 }
@@ -70,9 +80,15 @@ export const adminCallCourier = secureCall<{ ok: true; at: number }>(async (req)
   const to = toWhatsappNumber(String(courier.data()?.phone ?? ''));
   if (!to) throw new HttpsError('failed-precondition', 'לא הוגדר טלפון שליח (בעלים ← חנות ← שליח)');
   if (!cfg) throw new HttpsError('failed-precondition', 'וואטסאפ לא מחובר');
-  const { params, waze } = courierMessage(o, String(courier.data()?.city ?? ''));
+  const { split, params, waze } = courierMessage(o, String(courier.data()?.city ?? ''));
+  const send = (template: string, bodyParams: string[]) => sendTemplate(cfg, { to, template, language: cfg.language, bodyParams, buttonParam: waze, exactName: true });
   try {
-    await sendTemplate(cfg, { to, template: COURIER_TEMPLATE, language: cfg.language, bodyParams: params, buttonParam: waze, exactName: true });
+    try {
+      await send(COURIER_TEMPLATE_SPLIT, split);
+    } catch (e) {
+      if (!isUnapprovedTemplate(e)) throw e;
+      await send(COURIER_TEMPLATE, params); // the split version isn't approved yet
+    }
   } catch (e) {
     logger.error('courier whatsapp failed', { orderId, error: (e as Error).message });
     throw new HttpsError('unavailable', 'ההודעה לשליח לא נשלחה. אפשר לנסות שוב או להתקשר אליו');

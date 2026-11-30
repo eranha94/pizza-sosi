@@ -296,8 +296,15 @@ describe('courier message', () => {
     expect(decodeURIComponent(m.waze)).toBe('הרצל 5 דאלית אל-כרמל');
     expect(m.params.every((p) => !/[\n\t]/.test(p))).toBe(true);
   });
+  it('splits order cost and delivery fee', () => {
+    const m = courierMessage({ ...base, paymentMethod: 'on_site', deliveryFeeAgorot: 1500 }, '');
+    expect(m.split.slice(4, 6).map((s) => s.replace(/\D/g, ''))).toEqual(['70', '15']);
+    expect(m.split[6]).toContain('85');
+    expect(m.params[4]).toMatch(/הזמנה .*70.*משלוח .*15/);
+    expect(m.split.every((p) => !/[\n\t]/.test(p))).toBe(true);
+  });
   it('paid online: nothing to collect', () => {
-    expect(courierMessage({ ...base, paymentMethod: 'card', payment: { status: 'approved' } }, '').params[4]).toBe('שולם אונליין – אין גבייה');
+    expect(courierMessage({ ...base, paymentMethod: 'card', payment: { status: 'approved' } }, '').split[6]).toBe('שולם אונליין – אין גבייה');
   });
   it('oneLine never returns empty', () => {
     expect(oneLine('   ')).toBe('-');

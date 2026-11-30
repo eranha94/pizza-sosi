@@ -129,6 +129,30 @@ if (values.courier) {
   }
 }
 
+// --courier also submits the version with "order cost" / "delivery fee" on their own lines.
+if (values.courier) {
+  const name = 'pizza_sosi_courier_pickup_split';
+  if ((await listOurs()).some((t) => t.name === name)) console.log(`• ${name}: already exists`);
+  else {
+    const r = await telnyx('/whatsapp/message_templates', {
+      waba_id: values.waba,
+      name,
+      category: 'UTILITY',
+      language: 'he',
+      components: [
+        {
+          type: 'BODY',
+          text: 'משלוח מוכן לאיסוף בפיצה סוסי 🛵 נא להגיע.\nהזמנה #{{1}}\nלקוח: {{2}}, {{3}}\nכתובת: {{4}}\nעלות הזמנה: {{5}}\nעלות משלוח: {{6}}\nלגבייה: {{7}}\nתודה!',
+          example: { body_text: [['1042', 'דנה', '0501234567', 'הרצל 5, דירה 3', '70 ₪', '15 ₪', '85 ₪ (תשלום במקום)']] },
+        },
+        { type: 'FOOTER', text: FOOTER },
+        { type: 'BUTTONS', buttons: [{ type: 'URL', text: 'ניווט ב-Waze', url: 'https://waze.com/ul?navigate=yes&q={{1}}', example: ['https://waze.com/ul?navigate=yes&q=%D7%94%D7%A8%D7%A6%D7%9C%205'] }] },
+      ],
+    });
+    console.log(r.ok ? `✓ ${name}: submitted (${r.json.data?.status ?? 'PENDING'})` : `✗ ${name}: ${r.error}`);
+  }
+}
+
 if (values.status) {
   const ours = await listOurs();
   if (ours.length === 0) console.log('no pizza_sosi templates yet');
