@@ -837,3 +837,13 @@ main[data-nav='back'] .page { animation: page-back .38s cubic-bezier(.2, .8, .2,
 /* Card payment state on the order page */
 .pay-note--ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--paper)); font-weight: 700; }
 .pay-note--wait { border-color: var(--yellow-deep); }
+
+/* A long option (e.g. a delivery area name) must never stretch the page past the screen:
+   fieldsets default to min-width: min-content and selects size to their longest option. */
+fieldset { min-inline-size: 0; }
+.field, .row > * { min-width: 0; }
+select, input, textarea { max-width: 100%; }
+select { width: 100%; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .order-scene { height: 96px; }
+}

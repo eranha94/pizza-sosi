@@ -110,9 +110,10 @@ export default function OrderPage() {
       <p className={`status status--${order.status}`} role="status" aria-live="polite">{ORDER_STATUS_LABELS[order.status]}</p>
       <PaymentNote order={order} />
       <CorrectionNote order={order} />
+      {/* Progress first: on a phone it was below the fold, hidden behind the bottom bar */}
+      <OrderSteps order={order} />
       <OrderScene status={order.status} />
       {order.readyAt && active && <ReadyTimer order={order} readyAt={order.readyAt} />}
-      <OrderSteps order={order} />
       <ul className="cart-list">
         {order.lines.map((l, i) => (
           <li key={i} className="cart-line">
