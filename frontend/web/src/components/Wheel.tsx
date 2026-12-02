@@ -64,7 +64,7 @@ export function SosiWheel({ orderId, status }: { orderId: string; status: string
   return (
     <section className="wheel" aria-labelledby="wheel-h">
       <h2 id="wheel-h">🎡 גלגל סוסי</h2>
-      {!shown && <p className="wheel__lead">{view.canSpin ? 'תודה שהזמנתם! סובבו את הגלגל – הפרס מחכה לכם בהזמנה הבאה.' : view.reason}</p>}
+      {!shown && <p className="wheel__lead">{view.canSpin ? 'תודה שהזמנתם! כאן כל סלייס זוכה – סובבו וגלו מה מחכה לכם בהזמנה הבאה 🍕' : view.reason}</p>}
 
       {(!shown || phase === 'done') && (
         <div className="wheel__stage">
@@ -81,7 +81,7 @@ export function SosiWheel({ orderId, status }: { orderId: string; status: string
 
       {!shown && view.canSpin && (
         <button type="button" className="button button--primary button--block wheel__go" onClick={spin} disabled={phase !== 'idle'}>
-          {phase === 'spinning' ? 'מסתובב…' : 'סובבו את הגלגל!'}
+          {phase === 'spinning' ? 'הפיצה מסתובבת…' : 'סובבו – כל סלייס זוכה!'}
         </button>
       )}
       {error && <p className="notice notice--error" role="alert">{error}</p>}

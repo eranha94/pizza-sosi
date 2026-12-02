@@ -6,17 +6,21 @@ import { PizzaWheel } from './PizzaWheel';
 export function WheelBanner() {
   const wheel = useWheelPublic().data;
   if (!wheel) return null;
-  const top = wheel.slices.slice(0, 4).map((s) => `${s.emoji} ${s.label}`).join(' · ');
+  // A taste of the slices, ending with the last one (the owner keeps the big prize last).
+  const first = wheel.slices.slice(0, Math.min(3, wheel.slices.length - 1)).map((s) => s.label).join(', ');
+  const last = wheel.slices[wheel.slices.length - 1]!;
   return (
     <aside className="wheel-banner" aria-labelledby="wheel-banner-h">
       <PizzaWheel className="wheel-banner__pizza" slices={wheel.slices} label="" />
       <div className="wheel-banner__text">
-        <h2 id="wheel-banner-h">גלגל סוסי 🍕</h2>
+        <h2 id="wheel-banner-h">גלגל סוסי – כל סיבוב זוכה! 🍕</h2>
         <p>
-          כל הזמנה באתר{wheel.minOrderAgorot > 0 ? ` מ-${formatAgorot(wheel.minOrderAgorot)}` : ''} = סיבוב בפיצה של הפרסים. כל סלייס – הטבה להזמנה הבאה!
+          מזמינים באתר{wheel.minOrderAgorot > 0 ? ` מ-${formatAgorot(wheel.minOrderAgorot)}` : ''}, מסובבים את פיצת הפרסים – ואין פה סלייס ריק. כל סלייס הוא הטבה להזמנה הבאה.
         </p>
-        <p className="wheel-banner__prizes">{top} ועוד…</p>
-        <a className="button button--primary" href="#menu">להזמנה</a>
+        <p className="wheel-banner__prizes">
+          {first} ועד {last.emoji} <strong>{last.label}</strong>
+        </p>
+        <a className="button button--primary" href="#menu">להזמין ולסובב</a>
       </div>
     </aside>
   );
