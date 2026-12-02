@@ -98,3 +98,17 @@ export function useLoyaltyRules() {
 }
 
 export const rewardText = (r: LoyaltyReward, cats: CategoryDef[] = DEFAULT_CATEGORIES) => loyaltyRewardLabel(r, (id) => categorySingular(cats, id));
+
+export type WheelPublic = { enabled: boolean; minOrderAgorot: number; slices: { id: string; label: string; emoji: string }[] };
+/** "גלגל סוסי" for the home-page banner (null when off). */
+export function useWheelPublic() {
+  return useQuery({
+    queryKey: ['wheel-public'],
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<WheelPublic | null> => {
+      const [db, { doc, getDoc }] = await Promise.all([menuDb(), import('firebase/firestore/lite')]);
+      const d = (await getDoc(doc(db, 'settings', 'wheelPublic'))).data() as WheelPublic | undefined;
+      return d?.enabled && Array.isArray(d.slices) && d.slices.length >= 2 ? d : null;
+    },
+  });
+}

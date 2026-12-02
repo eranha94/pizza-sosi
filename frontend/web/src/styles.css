@@ -853,14 +853,16 @@ select { width: 100%; text-overflow: ellipsis; }
 .wheel h2 { margin: 0 0 4px; font-size: 1.5rem; }
 .wheel__lead { margin: 0 0 12px; color: var(--ink-soft); }
 .wheel__stage { position: relative; width: min(320px, 82vw); aspect-ratio: 1; margin: 6px auto 14px; }
-.wheel__disc { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 10px 24px rgba(0, 0, 0, .22);
+.wheel__disc { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 12px 28px rgba(80, 40, 0, .3); overflow: visible;
   transition: transform 5.2s cubic-bezier(.12, .7, .1, 1); will-change: transform; }
 .wheel__disc.is-spinning { transition-duration: 5.2s; }
 .wheel__pointer { position: absolute; z-index: 1; top: -6px; left: 50%; translate: -50% 0; width: 0; height: 0;
   border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 28px solid var(--ink, #1e1a1b);
   filter: drop-shadow(0 3px 0 #feb800); }
-.wheel__emoji { font-size: 16px; }
-.wheel__label { font-size: 9px; font-weight: 800; font-family: inherit; }
+.pw-emoji { font-size: 15px; }
+.pw-label { font-size: 9px; font-weight: 900; font-family: inherit; fill: #3a1d0e; stroke: #fff6d6; stroke-width: 2.6px; paint-order: stroke; stroke-linejoin: round; }
+.pw-slice { transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); }
+.pw-slice.is-winner path { filter: drop-shadow(0 0 3px rgba(255, 255, 255, .9)); }
 .wheel__go { font-size: 1.2rem; }
 .wheel__won { display: grid; justify-items: center; gap: 6px; padding: 8px 0 2px; outline: none; }
 .wheel__won-emoji { font-size: 4rem; line-height: 1; animation: wheel-pop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
@@ -872,3 +874,18 @@ select { width: 100%; text-overflow: ellipsis; }
   .wheel__disc { transition: none; }
   .wheel__won-emoji { animation: none; }
 }
+
+/* Home page: גלגל סוסי banner */
+.wheel-banner { display: grid; grid-template-columns: minmax(0, 150px) 1fr; gap: 18px; align-items: center; margin: 18px auto; max-width: 980px; padding: 16px 18px;
+  border-radius: var(--radius); background: #fff4d1; border: 2px solid var(--ink, #1e1a1b); box-shadow: 0 6px 0 var(--ink, #1e1a1b); }
+.wheel-banner__pizza { width: 100%; height: auto; animation: wheel-idle 30s linear infinite; filter: drop-shadow(0 8px 14px rgba(80, 40, 0, .28)); }
+.wheel-banner__text h2 { margin: 0 0 4px; font-size: 1.6rem; }
+.wheel-banner__text p { margin: 0 0 8px; }
+.wheel-banner__prizes { font-size: .9rem; color: var(--ink-soft); }
+@keyframes wheel-idle { to { transform: rotate(360deg); } }
+@media (max-width: 560px) {
+  .wheel-banner { grid-template-columns: 110px 1fr; gap: 12px; margin: 14px 12px; padding: 12px; }
+  .wheel-banner__text h2 { font-size: 1.3rem; }
+  .wheel-banner__text p { font-size: .92rem; }
+}
+@media (prefers-reduced-motion: reduce) { .wheel-banner__pizza { animation: none; } }

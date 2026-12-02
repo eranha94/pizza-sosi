@@ -49,6 +49,8 @@ export const adminUpdateWheel = secureCall<{ ok: true }>(async (req) => {
   const { uid } = requireStaff(req, ['owner']);
   const s = validate(WheelSettings, req.data);
   await wheelRef().set({ ...s, updatedAt: FieldValue.serverTimestamp() });
+  // What the site may show (home-page banner): on/off, the minimum and the slices – never the chances.
+  await db.collection(COL.settings).doc('wheelPublic').set({ enabled: s.enabled, minOrderAgorot: s.minOrderAgorot, slices: slicesOf(s), updatedAt: FieldValue.serverTimestamp() });
   await audit(uid, 'wheel.settings', 'wheel', { enabled: s.enabled, prizes: s.prizes.length });
   return { ok: true };
 });
