@@ -29,10 +29,17 @@ const DAY = 86_400_000;
 const wheelRef = () => db.collection(COL.settings).doc('wheel');
 const statsRef = (now: number) => db.collection(COL.wheelStats).doc(localParts(new Date(now)).date.slice(0, 7));
 
-export async function loadWheelSettings(): Promise<WheelSettings> {
-  const snap = await wheelRef().get();
-  const parsed = WheelSettings.safeParse(snap.data() ? { ...DEFAULT_WHEEL, ...snap.data(), updatedAt: undefined } : DEFAULT_WHEEL);
+/** The saved settings without the server's bookkeeping fields (the schema is strict). */
+export function parseWheelSettings(saved: Record<string, unknown> | undefined): WheelSettings {
+  if (!saved) return DEFAULT_WHEEL;
+  const { updatedAt: _u, ...rest } = saved;
+  const parsed = WheelSettings.safeParse({ ...DEFAULT_WHEEL, ...rest });
+  if (!parsed.success) logger.error('wheel settings unreadable – wheel off', { issues: parsed.error.issues.slice(0, 3) });
   return parsed.success ? parsed.data : { ...DEFAULT_WHEEL, enabled: false };
+}
+
+export async function loadWheelSettings(): Promise<WheelSettings> {
+  return parseWheelSettings((await wheelRef().get()).data());
 }
 
 const prizeText = async (p: WheelPrize) => {

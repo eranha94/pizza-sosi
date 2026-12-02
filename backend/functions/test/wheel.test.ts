@@ -49,3 +49,12 @@ describe('גלגל סוסי – settings', () => {
     expect(WheelSettings.safeParse(bad).success).toBe(false);
   });
 });
+
+describe('גלגל סוסי – reading the saved settings', () => {
+  it('a saved, enabled wheel stays enabled (server timestamp ignored)', async () => {
+    const { parseWheelSettings } = await import('../src/api/wheel.js');
+    const s = parseWheelSettings({ ...DEFAULT_WHEEL, enabled: true, updatedAt: { seconds: 1 } });
+    expect(s.enabled).toBe(true);
+    expect(s.prizes.length).toBe(DEFAULT_WHEEL.prizes.length);
+  });
+});
