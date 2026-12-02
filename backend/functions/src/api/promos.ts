@@ -53,8 +53,9 @@ export const adminUpsertCoupon = secureCall<{ code: string }>(async (req) => {
   const { uid } = requireStaff(req, ['owner']);
   const c = validate(UpsertCouponRequest, req.data);
   if (c.validFrom && c.validTo && c.validTo < c.validFrom) throw new HttpsError('invalid-argument', 'תאריך הסיום לפני תאריך ההתחלה');
-  // Keep the usage counter when editing an existing coupon.
-  await db.collection(COL.coupons).doc(c.code).set({ ...c, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  // Keep the usage counter when editing an existing coupon. Saving a code that was deleted brings it
+  // back (otherwise it stayed hidden from the list and refused at checkout).
+  await db.collection(COL.coupons).doc(c.code).set({ ...c, deletedAt: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   await audit(uid, 'coupon.upsert', c.code, { type: c.type, value: c.value });
   return { code: c.code };
 });
