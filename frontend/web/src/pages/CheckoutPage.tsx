@@ -4,12 +4,12 @@ import { formatAgorot, orderSlots, formatTime, deliveryOpen } from '@pizza-sosi/
 import { useCart, cartTotal } from '../store/cart';
 import { useStoreSettings, useNow } from '../lib/menu';
 import { useStoreStatus } from '../components/StoreStatus';
-import { createOrder, errorMessage, checkCoupon, getLoyalty } from '../lib/api';
+import { createOrder, errorMessage, checkCoupon, getLoyalty, getWheelRewards } from '../lib/api';
 import { useCartDeals, useLoyaltyRules } from '../lib/promos';
-import { couponDiscount, loyaltyDiscount, type Discount } from '@pizza-sosi/contracts/pricing';
+import { couponDiscount, loyaltyDiscount, wheelDiscount, type Discount } from '@pizza-sosi/contracts/pricing';
 import { useMenu } from '../lib/menu';
 import { LoyaltyCard } from '../components/Loyalty';
-import type { CheckCouponResponse, LoyaltyCardView } from '@pizza-sosi/contracts';
+import type { CheckCouponResponse, LoyaltyCardView, WheelRewardView } from '@pizza-sosi/contracts';
 import { loadProfile, saveProfile, forgetProfile, rememberOrder } from '../lib/profile';
 import { usePageTitle } from '../lib/a11y';
 import { AnimatedNumber } from '../components/AnimatedNumber';
@@ -92,6 +92,9 @@ export default function CheckoutPage() {
   const [card, setCard] = useState<LoyaltyCardView | null>(null);
   const [cardPhone, setCardPhone] = useState('');
   const [useReward, setUseReward] = useState(true);
+  // "גלגל סוסי" prizes waiting for this phone; the soonest to expire is offered.
+  const [prizes, setPrizes] = useState<WheelRewardView[]>([]);
+  const [usePrize, setUsePrize] = useState(true);
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState<CheckCouponResponse | null>(null);
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
@@ -111,6 +114,19 @@ export default function CheckoutPage() {
     if ('error' in r) rewardProblem = r.error;
     else all.push({ kind: 'loyalty', label: `הטבת כרטיסייה: ${card!.rewardLabel}`, amountAgorot: r.amountAgorot });
   }
+  const prize = prizes[0] ?? null;
+  let prizeProblem: string | null = null;
+  const prizeOn = Boolean(prize && usePrize);
+  if (prizeOn) {
+    const byId = new Map(menu.map((m) => [m.id, m]));
+    const left = total - all.reduce((s, d) => s + d.amountAgorot, 0);
+    const r =
+      left < prize!.redeemMinOrderAgorot
+        ? { error: `בתוקף מהזמנה של ${formatAgorot(prize!.redeemMinOrderAgorot)}` }
+        : wheelDiscount(prize!.reward, lines.map((l) => ({ category: byId.get(l.itemId)?.category ?? '', basePriceAgorot: byId.get(l.itemId)?.priceAgorot ?? 0 })), left);
+    if ('error' in r) prizeProblem = r.error;
+    else all.push({ kind: 'wheel', label: `גלגל סוסי: ${prize!.label}`, amountAgorot: r.amountAgorot });
+  }
   let couponProblem: string | null = null;
   if (coupon) {
     const r = couponDiscount(coupon, total - all.reduce((s, d) => s + d.amountAgorot, 0));
@@ -121,8 +137,10 @@ export default function CheckoutPage() {
 
   async function lookUpCard() {
     const phone = phoneNow();
-    if (!loyaltyRules || !/^0\d{8,9}$/.test(phone) || phone === cardPhone) return;
+    if (!/^0\d{8,9}$/.test(phone) || phone === cardPhone) return;
     setCardPhone(phone);
+    getWheelRewards(phone).then(setPrizes, () => setPrizes([]));
+    if (!loyaltyRules) return;
     try {
       setCard(await getLoyalty(phone));
     } catch {
@@ -131,6 +149,12 @@ export default function CheckoutPage() {
   }
 
   // A returning customer's phone is already filled in: show their card right away.
+  useEffect(() => {
+    const phone = phoneNow();
+    if (!/^0\d{8,9}$/.test(phone)) return;
+    getWheelRewards(phone).then(setPrizes, () => {});
+  }, []);
+
   useEffect(() => {
     const phone = phoneNow();
     if (!loyaltyRules || !/^0\d{8,9}$/.test(phone)) return;
@@ -199,6 +223,7 @@ export default function CheckoutPage() {
         when: mode === 'asap' ? 'asap' : { at: chosenSlot! },
         couponCode: coupon && !couponProblem ? coupon.code : undefined,
         useLoyaltyReward: rewardOn && !rewardProblem,
+        ...(prizeOn && !prizeProblem ? { wheelRewardId: prize!.id } : {}),
       });
       // Card: keep the cart until the payment goes through (the order page empties it then).
       if (res.paymentUrl) payingOrder.set(res.orderId);
@@ -281,6 +306,16 @@ export default function CheckoutPage() {
               </label>
             )}
           </>
+        )}
+        {prize && (
+          <label className="reward-pick reward-pick--wheel">
+            <input type="checkbox" checked={usePrize} onChange={(e) => setUsePrize(e.target.checked)} />
+            <span>
+              🎡 זכית בגלגל סוסי: <strong>{prize.emoji} {prize.label}</strong> – לממש עכשיו
+              <small className="muted"> (בתוקף עד {new Date(prize.expiresAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })})</small>
+              {prizeProblem && <small className="muted"> – {prizeProblem}</small>}
+            </span>
+          </label>
         )}
         <label className="field"><span>מייל (לאישור ההזמנה)</span><input name="email" defaultValue={profile?.email} type="email" required autoComplete="email" spellCheck={false} placeholder="name@example.com" /></label>
 
@@ -382,7 +417,7 @@ export default function CheckoutPage() {
         {coupon && !couponProblem && <p className="coupon__ok" role="status">✓ {coupon.label} הופעל</p>}
         {(couponMsg || couponProblem) && <p className="notice notice--error" role="alert">{couponMsg ?? couponProblem}</p>}
         {all.map((d) => (
-          <div key={d.kind + d.label} className="summary summary--discount"><span>{d.kind === 'deal' ? '🔥 ' : d.kind === 'loyalty' ? '🎁 ' : '🏷️ '}{d.label}</span><span dir="ltr">−{formatAgorot(d.amountAgorot)}</span></div>
+          <div key={d.kind + d.label} className="summary summary--discount"><span>{d.kind === 'deal' ? '🔥 ' : d.kind === 'loyalty' ? '🎁 ' : d.kind === 'wheel' ? '🎡 ' : '🏷️ '}{d.label}</span><span dir="ltr">−{formatAgorot(d.amountAgorot)}</span></div>
         ))}
         {deliveryFee > 0 && <div className="summary"><span>משלוח{zone ? ` (${zone.name})` : ''}</span><span>{formatAgorot(deliveryFee)}</span></div>}
         <div className="summary"><span>סה״כ משוער</span><strong><AnimatedNumber value={total - discountTotal + deliveryFee} format={formatAgorot} /></strong></div>

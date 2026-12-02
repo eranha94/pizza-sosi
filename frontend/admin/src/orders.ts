@@ -34,7 +34,7 @@ export interface AdminOrder {
   /** Paid after the customer left the payment page (the order came back by itself). */
   paidAfterCancel?: boolean;
   cancellation?: { by: 'customer' | 'staff' | 'system'; name?: string; reason?: string; from?: OrderStatus; at: string };
-  discounts?: { kind: 'deal' | 'coupon' | 'loyalty'; label: string; amountAgorot: number }[];
+  discounts?: { kind: 'deal' | 'coupon' | 'loyalty' | 'wheel'; label: string; amountAgorot: number }[];
 }
 
 export const ACTIVE: OrderStatus[] = ['placed', 'accepted', 'preparing', 'almost_ready', 'ready', 'out_for_delivery'];

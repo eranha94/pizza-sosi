@@ -52,7 +52,7 @@ export interface DealRule {
 }
 
 export interface Discount {
-  kind: 'deal' | 'coupon' | 'loyalty';
+  kind: 'deal' | 'coupon' | 'loyalty' | 'wheel';
   label: string;
   amountAgorot: number;
 }
@@ -142,3 +142,51 @@ export function loyaltyDiscount(
   if (best === 0) return { error: 'ההטבה היא על פריט שאין בסל. הוסיפו אותו כדי לממש' };
   return { amountAgorot: Math.min(r.maxAgorot > 0 ? Math.min(best, r.maxAgorot) : best, amountAgorot) };
 }
+
+/* ---------- "גלגל סוסי" (no zod here: the site imports this file) ---------- */
+
+/** What a wheel prize gives on the next order. */
+export type WheelReward =
+  | { type: 'item'; category: string; maxAgorot: number }
+  | { type: 'amount'; amountAgorot: number }
+  | { type: 'percent'; percent: number; maxAgorot: number };
+
+/** The prize in words for the customer ("20% הנחה (עד 30 ₪)"). */
+export function wheelRewardText(r: WheelReward, categoryLabel: (id: string) => string): string {
+  if (r.type === 'amount') return `${r.amountAgorot / 100} ₪ הנחה`;
+  if (r.type === 'percent') return `${r.percent}% הנחה${r.maxAgorot > 0 ? ` (עד ${r.maxAgorot / 100} ₪)` : ''}`;
+  return `${categoryLabel(r.category)} חינם${r.maxAgorot > 0 ? ` (עד ${r.maxAgorot / 100} ₪)` : ''}`;
+}
+
+/** The discount a prize gives on an order (same rules as the loyalty reward, plus the percent cap). */
+export function wheelDiscount(
+  r: WheelReward,
+  lines: readonly { category: string; basePriceAgorot: number }[],
+  amountAgorot: number,
+): { amountAgorot: number } | { error: string } {
+  if (r.type === 'amount') return { amountAgorot: Math.min(r.amountAgorot, amountAgorot) };
+  if (r.type === 'percent') {
+    const off = Math.round((amountAgorot * r.percent) / 100);
+    return { amountAgorot: Math.min(r.maxAgorot > 0 ? Math.min(off, r.maxAgorot) : off, amountAgorot) };
+  }
+  const best = Math.max(0, ...lines.filter((l) => l.category === r.category).map((l) => l.basePriceAgorot));
+  if (best === 0) return { error: 'הזכייה בגלגל היא על פריט שאין בסל. הוסיפו אותו כדי לממש' };
+  return { amountAgorot: Math.min(r.maxAgorot > 0 ? Math.min(best, r.maxAgorot) : best, amountAgorot) };
+}
+
+/**
+ * Picks a prize by chance. `roll` is a number in [0, 1). Prizes that are off, at 0% or that reached
+ * their monthly limit are skipped, and the rest share the whole wheel by their chances.
+ */
+export function pickPrize<P extends { id: string; chance: number; active: boolean; monthlyLimit: number | null }>(prizes: readonly P[], givenThisMonth: Record<string, number>, roll: number): P | null {
+  const open = prizes.filter((p) => p.active && p.chance > 0 && (p.monthlyLimit === null || (givenThisMonth[p.id] ?? 0) < p.monthlyLimit));
+  const total = open.reduce((s, p) => s + p.chance, 0);
+  if (!open.length || total <= 0) return null;
+  let x = roll * total;
+  for (const p of open) {
+    if (x < p.chance) return p;
+    x -= p.chance;
+  }
+  return open[open.length - 1]!;
+}
+

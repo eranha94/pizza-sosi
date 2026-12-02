@@ -68,6 +68,8 @@ export const CreateOrderRequest = z
       .transform((c) => c ?? undefined),
     /** Use the loyalty-card reward on this order. */
     useLoyaltyReward: z.boolean().default(false),
+    /** Use a "גלגל סוסי" prize (id from getWheelRewards) on this order. */
+    wheelRewardId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).nullish().transform((v) => v ?? undefined),
   })
   .strict()
   .refine((o) => o.fulfillment === 'pickup' || o.address !== undefined, {
@@ -128,7 +130,7 @@ export const OrderView = z.object({
   /** Set when the pizzeria put the order back a step after pressing a status by mistake. */
   correction: z.object({ to: OrderStatus, at: z.string() }).nullable().default(null),
   /** Deals, coupon and loyalty reward taken off the subtotal. */
-  discounts: z.array(z.object({ kind: z.enum(['deal', 'coupon', 'loyalty']), label: z.string(), amountAgorot: z.number().int() })).default([]),
+  discounts: z.array(z.object({ kind: z.enum(['deal', 'coupon', 'loyalty', 'wheel']), label: z.string(), amountAgorot: z.number().int() })).default([]),
   discountAgorot: z.number().int().default(0),
   /** Card payment state for the customer (only these two fields leave the server). */
   payment: z.object({ status: z.string().default(''), cardSuffix: z.string().default('') }).nullish().transform((p) => p ?? null),

@@ -98,7 +98,7 @@ export const paymentWebhook = onRequest({ region: FUNCTIONS_REGION, maxInstances
     // The customer left the payment page (back) and the payment went through right after: the order is real – bring it back.
     // Not when a coupon/reward was already given back on the cancel (a person checks those).
     const leftPayPage = o.status === 'cancelled' && o.cancellation?.by === 'customer' && o.cancellation?.from === 'pending_payment';
-    if (leftPayPage && result.amountAgorot === o.totalAgorot && !o.couponRestored && !o.loyalty?.restored) {
+    if (leftPayPage && result.amountAgorot === o.totalAgorot && !o.couponRestored && !o.loyalty?.restored && !o.wheelRedeemed?.restored) {
       t.update(orderRef, {
         ...base,
         status: 'placed',

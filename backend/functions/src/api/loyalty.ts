@@ -43,6 +43,18 @@ export const onOrderLoyalty = onDocumentUpdated(
       });
     }
 
+    // A cancelled order gives its "גלגל סוסי" prize back (same expiry).
+    if (after.status === 'cancelled' && after.wheelRedeemed?.rewardId && !after.wheelRedeemed?.restored) {
+      const prizeRef = db.collection(COL.wheelRewards).doc(String(after.wheelRedeemed.rewardId));
+      await db.runTransaction(async (tx) => {
+        const [o, p] = await Promise.all([tx.get(ref), tx.get(prizeRef)]);
+        if (o.get('wheelRedeemed.restored')) return;
+        if (p.exists && p.get('usedOrderId') === ref.id) tx.update(prizeRef, { status: 'active', usedOrderId: FieldValue.delete(), usedAt: FieldValue.delete() });
+        tx.update(ref, { 'wheelRedeemed.restored': true });
+      });
+      logger.info('wheel prize restored', { orderId: ref.id });
+    }
+
     if (after.status === 'cancelled' && after.loyalty?.redeemed && !after.loyalty?.restored) {
       await db.runTransaction(async (tx) => {
         const o = await tx.get(ref);

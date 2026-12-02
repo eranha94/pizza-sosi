@@ -19,8 +19,9 @@ import {
 import { useCategories } from './categories';
 import { db, callAdmin } from './firebase';
 import { drawDeal, downloadDeal, type DealArtInput } from './dealArt';
+import { WheelAdmin } from './WheelAdmin';
 
-type Section = 'deals' | 'coupons' | 'loyalty' | 'card';
+type Section = 'deals' | 'coupons' | 'loyalty' | 'wheel' | 'card';
 const shekel = (a: number) => (a % 100 === 0 ? String(a / 100) : (a / 100).toFixed(2));
 const toAgorot = (s: string) => Math.round(Number(s.replace(',', '.')) * 100);
 
@@ -51,6 +52,7 @@ export function PromosPage() {
             ['deals', '🔥 מבצעים'],
             ['coupons', '🏷️ קופונים'],
             ['loyalty', '🎟️ כרטיסייה'],
+            ['wheel', '🎡 גלגל סוסי'],
             ['card', '💳 אשראי'],
           ] as const
         ).map(([id, label]) => (
@@ -62,6 +64,7 @@ export function PromosPage() {
       {section === 'deals' && <Deals />}
       {section === 'coupons' && <Coupons />}
       {section === 'loyalty' && <Loyalty />}
+      {section === 'wheel' && <WheelAdmin />}
       {section === 'card' && <CardPayments />}
     </div>
   );

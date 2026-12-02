@@ -516,3 +516,19 @@ body.kitchen .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cancel-dlg { width: min(520px, 100vw); }
 .cancel-dlg__reasons { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .cancel-dlg__reasons legend { font-weight: 700; margin-bottom: 8px; }
+
+/* גלגל סוסי (promos) */
+.wheel-total { font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+.wheel-total.is-ok { background: #e3f6e8; color: #17663a; }
+.wheel-total.is-bad { background: #fde5e2; color: #a3241a; }
+.wheel-prizes { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.wheel-prize { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; background: #fff; display: grid; gap: 8px; }
+.wheel-prize.is-off { opacity: .55; }
+.wheel-prize__top { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 6em 8.5em; gap: 10px; align-items: end; }
+.wheel-prize__reward .row { margin-top: 6px; }
+.wheel-prize__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.wheel-winners { font-size: .85rem; }
+@media (max-width: 720px) {
+  .wheel-prize__top { grid-template-columns: 3.2em minmax(0, 1fr); }
+}
+.store-grid > .wheel-admin { grid-column: 1 / -1; }

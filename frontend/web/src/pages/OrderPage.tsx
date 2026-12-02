@@ -9,6 +9,7 @@ import { cancelOrder, getOrderStatus, getLoyalty, errorMessage } from '../lib/ap
 import { LoyaltyCard } from '../components/Loyalty';
 import { payingOrder } from '../config/payments';
 import { useLoyaltyRules } from '../lib/promos';
+import { SosiWheel } from '../components/Wheel';
 import type { LoyaltyCardView } from '@pizza-sosi/contracts';
 import { usePageTitle } from '../lib/a11y';
 import { Oven } from '../components/StoreStatus';
@@ -114,6 +115,7 @@ export default function OrderPage() {
       <OrderSteps order={order} />
       <OrderScene status={order.status} />
       {order.readyAt && active && <ReadyTimer order={order} readyAt={order.readyAt} />}
+      {order.status === 'completed' && <SosiWheel orderId={orderId} status={order.status} />}
       <ul className="cart-list">
         {order.lines.map((l, i) => (
           <li key={i} className="cart-line">
@@ -126,7 +128,7 @@ export default function OrderPage() {
         ))}
       </ul>
       {order.discounts.map((d) => (
-        <div key={d.kind + d.label} className="summary summary--discount"><span>{d.kind === 'deal' ? '🔥 ' : d.kind === 'loyalty' ? '🎁 ' : '🏷️ '}{d.label}</span><span dir="ltr">−{formatAgorot(d.amountAgorot)}</span></div>
+        <div key={d.kind + d.label} className="summary summary--discount"><span>{d.kind === 'deal' ? '🔥 ' : d.kind === 'loyalty' ? '🎁 ' : d.kind === 'wheel' ? '🎡 ' : '🏷️ '}{d.label}</span><span dir="ltr">−{formatAgorot(d.amountAgorot)}</span></div>
       ))}
       {order.deliveryFeeAgorot > 0 && <div className="summary"><span>משלוח</span><span>{formatAgorot(order.deliveryFeeAgorot)}</span></div>}
       <div className="summary"><span>סה״כ</span><strong>{formatAgorot(order.totalAgorot)}</strong></div>

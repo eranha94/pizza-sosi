@@ -19,4 +19,6 @@ export const COL = {
   deals: 'deals',
   coupons: 'coupons',
   loyalty: 'loyalty',
+  wheelRewards: 'wheelRewards',
+  wheelStats: 'wheelStats',
 } as const;

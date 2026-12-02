@@ -37,6 +37,20 @@ service cloud.firestore {
     }
 
     // Card-payment test phone: owner only
+    // "גלגל סוסי": chances and limits are the owner's; prizes and monthly counts readable by staff (admin list).
+    match /settings/wheel {
+      allow read: if isStaff() && request.auth.token.role == 'owner';
+      allow write: if false;
+    }
+    match /wheelRewards/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /wheelStats/{month} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
     match /settings/courier {
       allow read: if isStaff() && request.auth.token.role == 'owner';
       allow write: if false;

@@ -847,3 +847,28 @@ select { width: 100%; text-overflow: ellipsis; }
 @media (max-width: 640px) {
   .order-scene { height: 96px; }
 }
+
+/* ---------- גלגל סוסי ---------- */
+.wheel { margin: 18px 0; padding: 18px 16px 20px; border-radius: var(--radius); background: #fff; border: 2px solid var(--ink, #1e1a1b); box-shadow: 0 6px 0 var(--ink, #1e1a1b); text-align: center; }
+.wheel h2 { margin: 0 0 4px; font-size: 1.5rem; }
+.wheel__lead { margin: 0 0 12px; color: var(--ink-soft); }
+.wheel__stage { position: relative; width: min(320px, 82vw); aspect-ratio: 1; margin: 6px auto 14px; }
+.wheel__disc { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 10px 24px rgba(0, 0, 0, .22);
+  transition: transform 5.2s cubic-bezier(.12, .7, .1, 1); will-change: transform; }
+.wheel__disc.is-spinning { transition-duration: 5.2s; }
+.wheel__pointer { position: absolute; z-index: 1; top: -6px; left: 50%; translate: -50% 0; width: 0; height: 0;
+  border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 28px solid var(--ink, #1e1a1b);
+  filter: drop-shadow(0 3px 0 #feb800); }
+.wheel__emoji { font-size: 16px; }
+.wheel__label { font-size: 9px; font-weight: 800; font-family: inherit; }
+.wheel__go { font-size: 1.2rem; }
+.wheel__won { display: grid; justify-items: center; gap: 6px; padding: 8px 0 2px; outline: none; }
+.wheel__won-emoji { font-size: 4rem; line-height: 1; animation: wheel-pop .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.wheel__won-title { margin: 0; font-size: 1.6rem; font-weight: 800; }
+.wheel__won p { margin: 0; max-width: 34ch; }
+@keyframes wheel-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+.reward-pick--wheel { background: #fff4d1; outline: 2px solid #feb800; }
+@media (prefers-reduced-motion: reduce) {
+  .wheel__disc { transition: none; }
+  .wheel__won-emoji { animation: none; }
+}

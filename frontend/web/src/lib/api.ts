@@ -8,6 +8,8 @@ import {
   type OrderView,
   type CheckCouponResponse,
   type LoyaltyCardView,
+  type WheelView,
+  type WheelRewardView,
 } from '@pizza-sosi/contracts';
 import { services, ensureSignedIn } from './firebase';
 
@@ -53,4 +55,16 @@ export function checkCoupon(code: string, phone?: string) {
 /** The loyalty card for the phone typed at checkout (counts only). */
 export function getLoyalty(phone: string) {
   return call<{ phone: string }, LoyaltyCardView | null>(API.getLoyalty, { phone });
+}
+
+/** "גלגל סוסי" on the order page: can this order spin, and the result once it did. */
+export function getWheel(orderId: string) {
+  return call<{ orderId: string }, WheelView>(API.getWheel, { orderId });
+}
+export function spinWheel(orderId: string) {
+  return call<{ orderId: string }, WheelView>(API.spinWheel, { orderId });
+}
+/** Prizes waiting for this phone (checkout). */
+export function getWheelRewards(phone: string) {
+  return call<{ phone: string }, WheelRewardView[]>(API.getWheelRewards, { phone });
 }

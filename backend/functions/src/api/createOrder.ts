@@ -27,6 +27,7 @@ import { initialStatus } from '../domain/orderState.js';
 import { loadMenuItems, loadStoreSettings } from '../domain/store.js';
 import { getPaymentProvider } from '../payments/provider.js';
 import { loadActiveDeals, loadLoyaltySettings, loyaltyRef, rewardLabel } from '../domain/promos.js';
+import { wheelDiscount } from '@pizza-sosi/contracts';
 import { couponProblem, couponUseRef } from './promos.js';
 import { paymentWebhookUrl } from './paymentWebhook.js';
 
@@ -122,6 +123,8 @@ export const createOrder = secureCall<CreateOrderResponse>(async (req) => {
   const couponRef = input.couponCode ? db.collection(COL.coupons).doc(input.couponCode) : null;
   const useRef = input.couponCode ? couponUseRef(input.couponCode, phoneKey) : null;
   const cardRef = input.useLoyaltyReward ? loyaltyRef(phoneKey) : null;
+  const wheelRef = input.wheelRewardId ? db.collection(COL.wheelRewards).doc(input.wheelRewardId) : null;
+  const cartForPrize = priced.lines.map((l) => ({ category: menu.get(l.itemId)!.category, basePriceAgorot: menu.get(l.itemId)!.priceAgorot }));
 
   const orderRef = db.collection(COL.orders).doc();
   const counterRef = db.collection(COL.counters).doc('orders');
@@ -129,13 +132,25 @@ export const createOrder = secureCall<CreateOrderResponse>(async (req) => {
 
   const { number, totals } = await db.runTransaction(async (tx) => {
     // All reads first (Firestore transactions), then checks, then writes.
-    const [c, coupon, use, card] = await Promise.all([
+    const [c, coupon, use, card, prize] = await Promise.all([
       tx.get(counterRef),
       couponRef ? tx.get(couponRef) : null,
       useRef ? tx.get(useRef) : null,
       cardRef ? tx.get(cardRef) : null,
+      wheelRef ? tx.get(wheelRef) : null,
     ]);
     const all = [...discounts];
+    // "גלגל סוסי" prize: this phone's, still active and not expired; after the loyalty reward, before a coupon.
+    if (prize) {
+      const p = prize.data();
+      if (!p || p.phone !== phoneKey || p.status !== 'active' || Number(p.expiresAt) <= now.getTime())
+        throw new HttpsError('failed-precondition', 'הזכייה בגלגל כבר לא בתוקף');
+      const left = priced.subtotalAgorot - all.reduce((s, d) => s + d.amountAgorot, 0);
+      if (left < Number(p.redeemMinOrderAgorot ?? 0)) throw new HttpsError('failed-precondition', `הזכייה בגלגל בתוקף מהזמנה של ${Number(p.redeemMinOrderAgorot) / 100} ₪`);
+      const r = wheelDiscount(p.prize.reward, cartForPrize, left);
+      if ('error' in r) throw new HttpsError('failed-precondition', r.error);
+      all.push({ kind: 'wheel', label: `גלגל סוסי: ${p.prize.label}`, amountAgorot: r.amountAgorot });
+    }
     if (coupon) {
       const cd = coupon.data();
       const problem = couponProblem(cd, now, Boolean(cd?.oncePerPhone && use?.exists));
@@ -156,6 +171,7 @@ export const createOrder = secureCall<CreateOrderResponse>(async (req) => {
       tx.set(useRef, { orderId: orderRef.id, at: FieldValue.serverTimestamp() });
     }
     if (card && cardRef) tx.update(cardRef, { rewards: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() });
+    if (prize && wheelRef) tx.update(wheelRef, { status: 'used', usedOrderId: orderRef.id, usedAt: FieldValue.serverTimestamp() });
     tx.create(orderRef, {
       uid,
       number: next,
@@ -168,6 +184,7 @@ export const createOrder = secureCall<CreateOrderResponse>(async (req) => {
       discountAgorot: t.discountAgorot,
       couponCode: input.couponCode ?? null,
       loyalty: { redeemed: Boolean(card), stamped: false },
+      ...(prize ? { wheelRedeemed: { rewardId: wheelRef!.id } } : {}),
       deliveryFeeAgorot: priced.deliveryFeeAgorot,
       totalAgorot: t.totalAgorot,
       customerName: input.customer.name,
