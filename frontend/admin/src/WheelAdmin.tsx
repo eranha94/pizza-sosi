@@ -152,6 +152,7 @@ export function WheelAdmin() {
         <div className="row-actions">
           <button className="btn" onClick={save} disabled={busy || !ok}>{busy ? 'שומר…' : 'שמירה'}</button>
         </div>
+        {!ok && <p className="muted small">אי אפשר לשמור עד שסך הסיכויים של הפרסים הפעילים יהיה 100% (עכשיו {Math.round(total * 10) / 10}%).</p>}
       </section>
 
       <section className="card">

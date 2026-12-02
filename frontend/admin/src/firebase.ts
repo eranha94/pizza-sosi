@@ -42,7 +42,30 @@ if (useEmulators) {
 }
 
 /** Admin actions go only through server functions, which re-check role and MFA. */
+/**
+ * Calls a server action. Never hangs: gives up after 30s with a clear message. A sign-in that went
+ * stale (a tab left open for days) is renewed and the call retried once; so is a call that never
+ * reached the server (network blip). Server errors come back with their Hebrew message.
+ */
 export async function callAdmin<Req, Res = unknown>(name: string, data: Req): Promise<Res> {
-  const res = await httpsCallable<Req, Res>(functions, name)(data);
-  return res.data;
+  const run = () => httpsCallable<Req, Res>(functions, name, { timeout: 30_000 })(data).then((r) => r.data);
+  try {
+    return await run();
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? '';
+    if (code === 'functions/unauthenticated' && auth.currentUser) {
+      await auth.currentUser.getIdToken(true);
+      return run();
+    }
+    if (code === 'functions/unavailable') return run().catch((e2: unknown) => Promise.reject(friendly(e2)));
+    throw friendly(e);
+  }
+}
+
+function friendly(e: unknown): Error {
+  const code = (e as { code?: string }).code ?? '';
+  if (code === 'functions/deadline-exceeded') return new Error('השמירה לא הסתיימה בזמן – בדקו את החיבור לאינטרנט ונסו שוב');
+  if (code === 'functions/unavailable') return new Error('אין חיבור לשרת כרגע – נסו שוב בעוד רגע');
+  if (code === 'functions/internal' && /internal/i.test((e as Error).message ?? '')) return new Error('תקלה זמנית בשרת – נסו שוב');
+  return e instanceof Error ? e : new Error(String(e));
 }
