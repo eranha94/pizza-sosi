@@ -63,10 +63,10 @@ html.tv-idle, html.tv-idle * { cursor: none !important; }
 @keyframes tv-spin { to { transform: rotate(360deg); } }
 @keyframes tv-zoom { from { transform: scale(1.08); } to { transform: scale(1); } }
 
-.feat__text { position: absolute; top: 0; bottom: 0; right: 0; width: 690px; padding: 0 96px 0 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.feat__text { position: absolute; top: 0; bottom: 0; right: 0; width: 690px; padding: 0 96px 0 0; display: flex; flex-direction: column; justify-content: safe center; align-items: flex-start; overflow: hidden; }
 .feat__flag { display: inline-flex; gap: 12px; align-items: center; padding: 10px 26px; margin-bottom: 30px; border-radius: 999px; background: var(--tv-ink); color: var(--tv-yellow); font-size: 34px; font-weight: 700; }
-.feat__name { margin: 0; font-size: 128px; font-weight: 800; line-height: 0.95; letter-spacing: -0.02em; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.feat__desc { text-wrap: balance; margin: 34px 0 0; max-width: 590px; font-size: 36px; line-height: 1.38; font-weight: 450; color: rgb(30 26 27 / 0.82); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.feat__name { margin: 0; font-size: calc(128px * var(--fit, 1)); font-weight: 800; line-height: 0.95; letter-spacing: -0.02em; text-wrap: balance; }
+.feat__desc { text-wrap: pretty; margin: calc(34px * var(--fit, 1)) 0 0; max-width: 590px; font-size: calc(36px * var(--fit, 1)); line-height: 1.38; font-weight: 450; color: rgb(30 26 27 / 0.82); }
 .feat__stamp {
   margin-top: 54px;
   width: 250px;
@@ -88,20 +88,21 @@ html.tv-idle, html.tv-idle * { cursor: none !important; }
 .board__head { display: flex; align-items: baseline; padding-bottom: 26px; margin-bottom: 40px; border-bottom: 10px solid var(--tv-tomato); }
 .board__head h2 { margin: 0; font-size: 108px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
 .board__part { margin-right: 28px; font-size: 40px; font-weight: 600; color: rgb(30 26 27 / 0.55); }
-.board__list { flex: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows, 7), auto); grid-auto-flow: column; column-gap: 110px; row-gap: 34px; align-content: start; }
+.board__list { flex: 1; min-height: 0; overflow: hidden; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows, 7), auto); grid-auto-flow: column; column-gap: 110px; row-gap: calc(34px * var(--fit, 1)); align-content: start; }
 .board__list li { min-width: 0; display: flex; flex-direction: column; justify-content: center; animation: tv-row 0.5s calc(0.55s + var(--i) * 45ms) ease-out both; }
 @keyframes tv-row { from { opacity: 0; transform: translateY(14px); } }
 .board__list.is-short { grid-template-columns: minmax(0, 1150px); row-gap: 46px; align-content: center; }
-.board__list.is-short .board__name { font-size: 62px; }
-.board__list.is-short .board__price { font-size: 72px; }
-.board__list.is-short .board__desc { font-size: 30px; }
-.board__row { display: flex; align-items: baseline; }
-.board__name { font-size: 46px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 75%; }
+.board__list.is-short .board__name { font-size: calc(62px * var(--fit, 1)); }
+.board__list.is-short .board__price { font-size: calc(72px * var(--fit, 1)); }
+.board__list.is-short .board__desc { font-size: calc(30px * var(--fit, 1)); }
+.board__row { display: flex; align-items: last baseline; }
+/* Full names, wrapping to a second line when long – never cut with "…" */
+.board__name { font-size: calc(46px * var(--fit, 1)); font-weight: 700; line-height: 1.1; max-width: 78%; text-wrap: balance; overflow-wrap: break-word; }
 .board__tag { margin-right: 10px; font-size: 34px; }
 .board__flag { margin-right: 14px; padding: 4px 16px; border-radius: 999px; background: var(--tv-tomato); color: var(--tv-crust); font-size: 26px; font-weight: 700; vertical-align: 6px; }
 .board__dots { flex: 1; min-width: 40px; margin: 0 18px; border-bottom: 5px dotted rgb(30 26 27 / 0.28); transform: translateY(-10px); }
-.board__price { font-size: 54px; color: var(--tv-tomato); }
-.board__desc { margin: 6px 0 0; font-size: 25px; line-height: 1.3; color: rgb(30 26 27 / 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 85%; }
+.board__price { font-size: calc(54px * var(--fit, 1)); color: var(--tv-tomato); white-space: nowrap; }
+.board__desc { margin: 6px 0 0; font-size: calc(25px * var(--fit, 1)); line-height: 1.3; color: rgb(30 26 27 / 0.62); max-width: 88%; text-wrap: pretty; }
 
 /* ---------- promotion ---------- */
 .tv-slide--promo { background: var(--tv-tomato); color: var(--tv-crust); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 120px; }
@@ -153,17 +154,18 @@ html.tv-idle .rail__full { opacity: 0; }
    (The round plate stays for drawn pizzas, where the circle is the pizza.) */
 .feat__plate--photo {
   top: 50%;
-  left: 60px;
-  width: 820px;
-  height: 820px;
-  margin-top: -410px;
+  left: 56px;
+  width: 780px;
+  height: 780px;
+  margin-top: -390px;
   border-radius: 44px;
   background: var(--tv-ink);
   box-shadow: 0 0 0 16px var(--tv-yellow-deep), 0 40px 90px rgb(90 50 0 / 0.35);
 }
 .feat__plate--photo img { object-position: center; }
-.has-photo .feat__text { width: 640px; padding: 0 64px 0 24px; box-sizing: border-box; }
-.has-photo .feat__name { font-size: 90px; max-width: 100%; overflow-wrap: anywhere; }
-.has-photo .feat__desc { max-width: 100%; font-size: 34px; }
+/* Text column starts clear of the photo card (card + its frame end at ~852px of the 1490px stage) */
+.has-photo .feat__text { width: 600px; padding: 0 64px 0 32px; box-sizing: border-box; }
+.has-photo .feat__name { font-size: calc(90px * var(--fit, 1)); max-width: 100%; overflow-wrap: break-word; }
+.has-photo .feat__desc { max-width: 100%; font-size: calc(34px * var(--fit, 1)); }
 .has-photo .feat__stamp { width: 230px; height: 230px; margin-top: 46px; }
 .has-photo .feat__stamp .tv-price { font-size: 100px; }

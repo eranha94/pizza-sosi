@@ -4,6 +4,7 @@ import type { MenuItem, ScreenBoard, StoreSettings } from '@pizza-sosi/contracts
 import { categoriesOf, categoryEmoji, categoryLabel, ITEM_TAG_LABELS, storeStatus, formatTime, type CategoryDef } from '@pizza-sosi/contracts/constants';
 import { imageUrl } from '../../lib/firebase';
 import { PizzaPreview, toppingsFromText } from '../../components/PizzaPreview';
+import { useFit } from './fit';
 import { useScreenData, type ScreenData } from './useScreenData';
 import { buildSlides, type Slide } from './slides';
 import './screen.css';
@@ -64,6 +65,7 @@ export function ScreenView({ data, startAt = 0 }: { data: ScreenData | null; sta
 /* ---------------- slides ---------------- */
 
 function SlideView({ slide, bucket, cats, state }: { slide: Slide; bucket: string; cats: CategoryDef[]; state: 'in' | 'out' }) {
+  const fitRef = useFit<HTMLUListElement>([slide.key]);
   const cls = `tv-slide tv-slide--${slide.kind} is-${state}`;
   if (slide.kind === 'featured') return <Featured item={slide.item} bucket={bucket} cats={cats} className={cls} />;
   if (slide.kind === 'promo')
@@ -85,6 +87,7 @@ function SlideView({ slide, bucket, cats, state }: { slide: Slide; bucket: strin
         )}
       </header>
       <ul
+        ref={fitRef}
         className={`board__list ${slide.items.length <= 5 ? 'is-short' : ''}`}
         style={{ '--rows': slide.items.length <= 5 ? slide.items.length : Math.ceil(slide.items.length / 2) } as React.CSSProperties}
       >
@@ -118,12 +121,13 @@ function Featured({ item, bucket, cats, className }: { item: MenuItem; bucket: s
   const square = squareUrl(bucket, item.imagePath);
   const isPizza = item.category === 'pizzas' || item.category === 'specials';
   const flag = item.tags.includes('new') ? ITEM_TAG_LABELS.new : item.tags.includes('recommended') ? ITEM_TAG_LABELS.recommended : null;
+  const fitRef = useFit<HTMLDivElement>([item.id]);
   return (
     <section className={`${className} ${src ? 'has-photo' : ''}`}>
       <div className={`feat__plate ${src ? 'feat__plate--photo' : isPizza ? 'is-spinning' : ''}`} aria-hidden="true">
         {src ? <img src={square ?? src} alt="" decoding="async" onError={(e) => nextPhoto(e.currentTarget, bucket, item.imagePath)} /> : isPizza ? <PizzaPreview toppings={toppingsFromText(`${item.name} ${item.description}`)} /> : <span className="feat__emoji">{categoryEmoji(cats, item.category)}</span>}
       </div>
-      <div className="feat__text">
+      <div className="feat__text" ref={fitRef}>
         {flag && (
           <span className="feat__flag">
             {flag.icon} {flag.label}
