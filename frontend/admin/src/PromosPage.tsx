@@ -325,7 +325,9 @@ function Coupons() {
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    // Keep the form: React clears e.currentTarget once the save is awaited.
+    const form = e.currentTarget;
+    const f = new FormData(form);
     const g = (k: string) => String(f.get(k) ?? '').trim();
     setBusy(true);
     setMsg(null);
@@ -342,7 +344,7 @@ function Coupons() {
         active: true,
       });
       setMsg({ ok: true, text: 'הקופון נשמר ✓' });
-      e.currentTarget.reset();
+      form.reset();
     } catch (err) {
       setMsg({ ok: false, text: (err as Error).message });
     } finally {
