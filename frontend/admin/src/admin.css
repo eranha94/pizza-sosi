@@ -374,6 +374,8 @@ body.kitchen .empty { color: rgb(255 255 255 / .6); }
 .chip--busy { border-color: #c2410c; background: #fff1e6; color: #9a3412; }
 .busy__panel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 30; width: min(360px, 92vw); padding: 14px; border-radius: 14px; background: #fff; border: 1.5px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.14); display: grid; gap: 10px; }
 .busy__panel p { margin: 0; }
+/* Phone: the panel can't hang off the button – it opens across the screen instead of past its edge */
+@media (max-width: 640px) { .busy__panel { position: fixed; inset-inline: 12px; top: 84px; width: auto; max-height: calc(100dvh - 100px); overflow-y: auto; } }
 .busy__row { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .busy__row legend { font-weight: 700; margin-bottom: 6px; font-size: .9rem; }
 .busy__check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
