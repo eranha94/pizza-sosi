@@ -8,7 +8,7 @@ import { LEGAL_PAGES } from '../pages/legal/LegalLayout';
 type Item = { href: string; label: string; icon: ReactNode; tone: string; brand?: boolean; app?: boolean };
 
 /** Official logo files from each platform's brand kit — shown as-is (no recolor/rotation). */
-const logo = (name: string) => <img src={`/brand/social/${name}.png`} alt="" width="44" height="44" loading="lazy" decoding="async" />;
+const logo = (name: string) => <img src={`/brand/social/${name}.webp`} alt="" width="44" height="44" loading="lazy" decoding="async" />;
 
 /** Footer: WhatsApp & Waze first (most used), then phone and social pages. */
 export function Footer() {

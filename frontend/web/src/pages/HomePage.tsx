@@ -89,7 +89,7 @@ export function HomePage() {
       <section className="hero" aria-labelledby="hero-title">
         <picture>
           <source media="(min-width: 768px)" srcSet="/brand/hero-desktop.webp" />
-          <img className="hero__photo" src="/brand/hero-mobile-sm.webp" srcSet="/brand/hero-mobile-sm.webp 540w, /brand/hero-mobile.webp 1080w" sizes="100vw" alt="פיצה עם ירקות טריים, זיתים וגבינה" width="1080" height="1350" fetchPriority="high" />
+          <img className="hero__photo" src="/brand/hero-mobile-sm.webp" srcSet="/brand/hero-mobile-sm.webp 540w, /brand/hero-mobile-md.webp 810w, /brand/hero-mobile.webp 1080w" sizes="100vw" alt="פיצה עם ירקות טריים, זיתים וגבינה" width="1080" height="1350" fetchPriority="high" />
         </picture>
         <div className="hero__badge">
           <h1 id="hero-title" className="visually-hidden">פיצה סוסי – רק הטעם ידבר</h1>

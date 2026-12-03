@@ -27,7 +27,10 @@
     'error',
     function (e) {
       var t = e && e.target;
-      if (t && t.tagName === 'SCRIPT' && t.type === 'module') loadClassic('module-error');
+      // Only our own app files count. The build's tiny feature checks (data: module scripts that the
+      // security policy blocks on purpose) also fire "error" – those must not load the classic build.
+      var src = t && t.getAttribute ? t.getAttribute('src') || '' : '';
+      if (t && t.tagName === 'SCRIPT' && t.type === 'module' && src.indexOf('/assets/') !== -1 && src.indexOf('data:') !== 0) loadClassic('module-error');
     },
     true
   );
