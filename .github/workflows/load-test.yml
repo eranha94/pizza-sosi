@@ -1,0 +1,28 @@
+name: Load test (emulator)
+
+# Many customers ordering at once against the real Cloud Functions in the Firebase emulator.
+# Manual only; never touches production.
+on:
+  workflow_dispatch:
+    inputs:
+      burst: { description: 'Orders fired at the same moment', default: '60' }
+      waves: { description: 'How many bursts', default: '3' }
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter ./backend/functions run build:deploy
+      - name: Load test
+        run: npx firebase emulators:exec --only auth,firestore,functions --project demo-pizza-sosi "cd tests/e2e && npx --yes tsx load.ts ${{ inputs.burst }} ${{ inputs.waves }}"
