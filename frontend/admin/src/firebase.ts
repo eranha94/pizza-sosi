@@ -1,5 +1,5 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
-import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
@@ -28,7 +28,9 @@ export const app = initializeApp(config);
 if (!useEmulators && env.VITE_PUBLIC_RECAPTCHA_ENTERPRISE_KEY) {
   initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(env.VITE_PUBLIC_RECAPTCHA_ENTERPRISE_KEY), isTokenAutoRefreshEnabled: true });
 }
-export const auth = getAuth(app);
+// Same sign-in storage as getAuth(), but without the Google pop-up/redirect helper: the admin signs in
+// with email + password only, and that helper loaded an extra ~95 KB frame before the login screen showed.
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });
 auth.languageCode = 'he';
 export const db = getFirestore(app);
 export const functions = getFunctions(app, FUNCTIONS_REGION);
