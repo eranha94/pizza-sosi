@@ -876,6 +876,13 @@ select { width: 100%; text-overflow: ellipsis; }
 .wheel__won p { margin: 0; max-width: 34ch; }
 @keyframes wheel-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 .reward-pick--wheel { background: #fff4d1; outline: 2px solid #feb800; }
+/* Dark & premium: the wheel cards turn dark too (the light card made light text unreadable) */
+:root[data-theme='dark'] .wheel { background: linear-gradient(160deg, #2e2418 0%, #1e1814 100%); border-color: var(--yellow); box-shadow: 0 6px 0 rgb(0 0 0 / .55), 0 0 0 1px rgb(254 184 0 / .25); }
+:root[data-theme='premium'] .wheel { background: linear-gradient(160deg, #2a2112 0%, #16120e 100%); border-color: #d8b45a; box-shadow: 0 6px 0 rgb(0 0 0 / .6), 0 0 24px rgb(216 180 90 / .18); }
+:root[data-theme='premium'] .wheel h2, :root[data-theme='premium'] .wheel__won-title { color: #f2d88f; }
+:root[data-theme='dark'] .wheel__pointer, :root[data-theme='premium'] .wheel__pointer { border-top-color: #fff6d6; filter: drop-shadow(0 3px 0 #000); }
+:root[data-theme='dark'] .reward-pick--wheel { background: #3a2a14; }
+:root[data-theme='premium'] .reward-pick--wheel { background: #2a2112; outline-color: #d8b45a; }
 @media (prefers-reduced-motion: reduce) {
   .wheel__disc { transition: none; }
   .wheel__won-emoji { animation: none; }
@@ -883,7 +890,10 @@ select { width: 100%; text-overflow: ellipsis; }
 
 /* Home page: גלגל סוסי banner */
 .wheel-banner { display: grid; grid-template-columns: minmax(0, 150px) 1fr; gap: 18px; align-items: center; margin: 18px auto; max-width: 980px; padding: 16px 18px;
-  border-radius: var(--radius); background: #fff4d1; border: 2px solid var(--ink, #1e1a1b); box-shadow: 0 6px 0 var(--ink, #1e1a1b); }
+  border-radius: var(--radius); background: #fff4d1; color: var(--ink); border: 2px solid var(--ink, #1e1a1b); box-shadow: 0 6px 0 var(--ink, #1e1a1b); }
+:root[data-theme='dark'] .wheel-banner { background: linear-gradient(135deg, #3a2a14 0%, #241b12 100%); border-color: var(--yellow); box-shadow: 0 6px 0 rgb(0 0 0 / .55), 0 0 0 1px rgb(254 184 0 / .25); }
+:root[data-theme='premium'] .wheel-banner { background: linear-gradient(135deg, #2a2112 0%, #16120e 100%); border-color: #d8b45a; box-shadow: 0 6px 0 rgb(0 0 0 / .6), 0 0 24px rgb(216 180 90 / .18); }
+:root[data-theme='premium'] .wheel-banner__text h2 { color: #f2d88f; }
 .wheel-banner__pizza { width: 100%; height: auto; animation: wheel-idle 30s linear infinite; filter: drop-shadow(0 8px 14px rgba(80, 40, 0, .28)); }
 .wheel-banner__text h2 { margin: 0 0 4px; font-size: 1.6rem; }
 .wheel-banner__text p { margin: 0 0 8px; }
