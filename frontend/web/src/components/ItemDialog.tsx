@@ -7,6 +7,8 @@ import { useCart, addOnsPrice, type Coverage, type CartLine } from '../store/car
 import { announce, notifyAdded } from '../lib/a11y';
 import { flyToCart, flyVisual } from '../lib/motion';
 import { AnimatedNumber } from './AnimatedNumber';
+import { useBucket } from '../lib/menu';
+import { imageUrl, thumbSrcSet } from '../lib/firebase';
 
 /** Pick toppings and add to the cart – or, with `editing`, change a line that's already in the cart. */
 export function ItemDialog({ item, editing, onClose }: { item: MenuItem | null; editing?: CartLine | null; onClose: () => void }) {
@@ -144,6 +146,11 @@ function ItemForm({ item, editing, onDone }: { item: MenuItem; editing: CartLine
   const chosenList = [...chosen].map(([id, coverage]) => ({ id, coverage }));
   const hasHalves = groups.some((g) => g.options.some((o) => o.halfAgorot !== null));
   const showPreview = item.category === 'pizzas';
+  // Not a pizza: the dish's own photo leads the sheet. The small version the menu card already loaded
+  // shows at once (from the browser cache) and the sharper one fades in over it.
+  const bucket = useBucket().data ?? '';
+  const photo = !showPreview && item.imagePath ? { src: imageUrl(bucket, item.imagePath), set: thumbSrcSet(bucket, item.imagePath) } : null;
+  const [photoReady, setPhotoReady] = useState(false);
   const previewToppings: PreviewTopping[] = groups
     .filter((g) => g.selection !== 'single')
     .flatMap((g) => g.options)
@@ -176,7 +183,7 @@ function ItemForm({ item, editing, onDone }: { item: MenuItem; editing: CartLine
   return (
     <form
       method="dialog"
-      className="sheet__body"
+      className={`sheet__body ${photo ? 'sheet__body--photo' : ''}`}
       onSubmit={(e) => {
         if (editing) {
           replace(editing.key, item, chosenList, quantity, note.trim());
@@ -188,6 +195,7 @@ function ItemForm({ item, editing, onDone }: { item: MenuItem; editing: CartLine
           const from = form.querySelector('.sheet__foot button[type=submit]')?.getBoundingClientRect();
           const picture =
             flyVisual(form.querySelector('.pizza-preview svg')) ??
+            flyVisual(form.querySelector('.sheet__photo img')) ??
             flyVisual(document.querySelector(`[data-item-id="${item.id}"] img`));
           const done = () => notifyAdded(item.name, quantity);
           if (from) void flyToCart(from, picture).then(done);
@@ -195,6 +203,23 @@ function ItemForm({ item, editing, onDone }: { item: MenuItem; editing: CartLine
         }
       }}
     >
+      {photo?.src && (
+        <figure className="sheet__photo" style={photo.set ? ({ '--ph': `url("${photo.set.split(' ')[0]}")` } as React.CSSProperties) : undefined}>
+          <img
+            className={photoReady ? 'is-ready' : ''}
+            src={photo.src}
+            srcSet={photo.set ?? undefined}
+            sizes="(min-width: 600px) 560px, 100vw"
+            alt={item.name}
+            decoding="async"
+            fetchPriority="high"
+            onLoad={() => setPhotoReady(true)}
+            ref={(el) => {
+              if (el?.complete && el.naturalWidth > 0 && !photoReady) setPhotoReady(true);
+            }}
+          />
+        </figure>
+      )}
       <div className="sheet__head">
         <h2 id="sheet-title">{item.name}</h2>
         <button type="button" className="icon-button" aria-label="סגירה" onClick={onDone}>×</button>
