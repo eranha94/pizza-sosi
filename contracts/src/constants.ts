@@ -131,6 +131,7 @@ export const API = {
   adminRefundOrder: 'adminRefundOrder',
   getLoyalty: 'getLoyalty',
   adminUpdateWheel: 'adminUpdateWheel',
+  adminRebuildPublicMenu: 'adminRebuildPublicMenu',
   getWheel: 'getWheel',
   spinWheel: 'spinWheel',
   getWheelRewards: 'getWheelRewards',

@@ -44,6 +44,18 @@ function toMenuItem(id: string, d: Record<string, unknown>): MenuItem | null {
   };
 }
 
+/** publicData/menu → dishes, with their shared option groups put back in place. Null when unusable. */
+export function unpackMenu(d: Record<string, unknown> | undefined): { id: string; data: Record<string, unknown> }[] | null {
+  if (!d || d.tooBig || typeof d.json !== 'string') return null;
+  const m = JSON.parse(d.json) as { v?: number; groups?: unknown[]; items?: (Record<string, unknown> & { id: string })[] };
+  if (m.v !== 2 || !Array.isArray(m.items) || !Array.isArray(m.groups) || m.items.length === 0) return null;
+  const groups = m.groups;
+  return m.items.map(({ id, ...rest }) => ({
+    id,
+    data: { ...rest, addOnGroups: Array.isArray(rest.addOnGroups) ? (rest.addOnGroups as number[]).map((i) => groups[i]).filter(Boolean) : [] },
+  }));
+}
+
 export function useMenu() {
   return useQuery({
     queryKey: ['menu'],
@@ -51,11 +63,22 @@ export function useMenu() {
     initialData: () => readCache<MenuItem[]>(CACHE_KEY),
     initialDataUpdatedAt: 0, // treat cached data as stale → refresh in background
     queryFn: async () => {
-      const [db, { collection, getDocs, query, where }] = await Promise.all([menuDb(), import('firebase/firestore/lite')]);
-      const snap = await getDocs(query(collection(db, 'menuItems'), where('active', '==', true)));
-      const items = snap.docs
-        .map((d) => toMenuItem(d.id, d.data()))
-        .filter((x): x is MenuItem => x !== null)
+      const [db, { collection, doc, getDoc, getDocs, query, where }] = await Promise.all([menuDb(), import('firebase/firestore/lite')]);
+      // One read: the menu as a single ready document (built by the server on every menu change).
+      // Missing, too big or unreadable → the old way, one read per dish.
+      let raw: { id: string; data: Record<string, unknown> }[] | null = null;
+      try {
+        raw = unpackMenu((await getDoc(doc(db, 'publicData', 'menu'))).data());
+      } catch {
+        raw = null;
+      }
+      if (!raw) {
+        const snap = await getDocs(query(collection(db, 'menuItems'), where('active', '==', true)));
+        raw = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+      }
+      const items = raw
+        .map((d) => toMenuItem(d.id, d.data))
+        .filter((x): x is MenuItem => x !== null && x.active)
         .toSorted((a, b) => a.order - b.order);
       writeCache(CACHE_KEY, items);
       return items;
@@ -78,12 +101,13 @@ const STORE_DEFAULTS: StoreSettings = {
   categories: [],
 };
 
-/** Opening hours & switches. Refreshed every minute so a change in the admin shows up quickly. */
+/** Opening hours & switches. Refreshed every 5 minutes, and whenever the customer comes back to the tab. */
 export function useStoreSettings() {
   return useQuery({
     queryKey: ['store'],
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    refetchOnWindowFocus: true,
     queryFn: async (): Promise<StoreSettings> => {
       const [db, { doc, getDoc }] = await Promise.all([menuDb(), import('firebase/firestore/lite')]);
       const snap = await getDoc(doc(db, 'settings', 'store'));

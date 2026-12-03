@@ -89,6 +89,21 @@ async function getDoc(ep: Endpoint, path: string): Promise<Record<string, unknow
   return decodeFields(((await res.json()) as { fields?: Record<string, FsValue> }).fields);
 }
 
+/**
+ * The menu as one ready document (publicData/menu, see the server's publicMenu.ts): one read instead
+ * of one per dish. Null when it's missing or unusable – then listMenu reads the dishes one by one.
+ */
+async function readPublicMenu(ep: Endpoint): Promise<MenuItem[] | null> {
+  const d = await getDoc(ep, 'publicData/menu');
+  if (!d || d.tooBig || typeof d.json !== 'string') return null;
+  const m = JSON.parse(d.json) as { v?: number; items?: (Record<string, unknown> & { id: string })[] };
+  if (m.v !== 2 || !Array.isArray(m.items) || m.items.length === 0) return null;
+  return m.items
+    .map(({ id, ...rest }) => toItem(id, rest))
+    .filter((x): x is MenuItem => x !== null && x.active)
+    .sort((a, b) => a.order - b.order);
+}
+
 async function listMenu(ep: Endpoint): Promise<MenuItem[]> {
   const items: MenuItem[] = [];
   let pageToken = '';
@@ -170,10 +185,18 @@ export function useScreenData(): ScreenData | null {
       }
       if (cancelled) return;
       setBucket(ep.bucket);
+      // The menu is downloaded only when its version changed (a tiny document, checked every 90s).
+      let menuVersion: unknown = undefined;
       stops = [
         poll(
           async () => {
-            const items = await listMenu(ep);
+            const v = (await getDoc(ep, 'publicData/menuVersion'))?.version ?? null;
+            if (v !== null && v === menuVersion) {
+              setOnline(true); // reached the server: back online after a blip
+              return;
+            }
+            const items = (v !== null ? await readPublicMenu(ep) : null) ?? (await listMenu(ep));
+            menuVersion = v;
             // Keep the same array when nothing changed, so the slideshow doesn't restart.
             setMenu((prev) => (prev && JSON.stringify(prev) === JSON.stringify(items) ? prev : items));
             setOnline(true);

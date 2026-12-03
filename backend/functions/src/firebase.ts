@@ -9,6 +9,7 @@ db.settings({ ignoreUndefinedProperties: true });
 /** Collection names – one place, so rules and code stay in sync. */
 export const COL = {
   menuItems: 'menuItems',
+  publicData: 'publicData',
   orders: 'orders',
   settings: 'settings',
   counters: 'counters',

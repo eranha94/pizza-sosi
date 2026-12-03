@@ -4,6 +4,7 @@ import { API, ORDER_STATUS_LABELS, ORDER_STEPS, COVERAGE_LABELS, formatAgorot, f
 import { db, callAdmin } from './firebase';
 import { isNew, isLate, dueAt, shouldStart, startAt, cancelInfo, type AdminOrder, type ActiveOrders } from './orders';
 import { CancelDialog } from './CancelDialog';
+import { ensurePublicMenu } from './publicMenu';
 import { useKitchenMode } from './kitchen';
 import { SoldOut } from './SoldOut';
 import { BusyMode } from './BusyMode';
@@ -279,6 +280,7 @@ function useNow(ms = 15_000) {
 }
 
 export function OrdersBoard({ orders, error, late, toStart, kitchenPrep, prepMinutes, store, soundOn, audioReady, toggleSound, testSound }: ActiveOrders) {
+  useEffect(() => ensurePublicMenu(), []);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);

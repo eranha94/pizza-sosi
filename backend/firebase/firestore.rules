@@ -42,6 +42,11 @@ service cloud.firestore {
       allow read: if isStaff() && request.auth.token.role == 'owner';
       allow write: if false;
     }
+    // The menu as one ready document + its version (rebuilt by the server on every menu change).
+    match /publicData/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
     match /settings/wheelPublic {
       allow read: if true;
       allow write: if false;

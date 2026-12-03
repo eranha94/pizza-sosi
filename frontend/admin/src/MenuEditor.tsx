@@ -7,6 +7,7 @@ import { ItemEditor } from './ItemEditor';
 import { BulkOption } from './BulkOption';
 import { CategoryManager } from './CategoryManager';
 import { useCategories } from './categories';
+import { ensurePublicMenu } from './publicMenu';
 
 export type AdminMenuItem = MenuItem & { deletedAt?: unknown };
 
@@ -37,6 +38,7 @@ export function toRequest(item: AdminMenuItem, patch: Partial<MenuItem> = {}): U
 function useAllMenuItems() {
   const [items, setItems] = useState<AdminMenuItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => ensurePublicMenu(), []);
   useEffect(
     () =>
       onSnapshot(

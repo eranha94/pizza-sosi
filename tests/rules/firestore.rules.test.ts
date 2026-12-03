@@ -34,6 +34,15 @@ describe('menu', () => {
   });
 });
 
+describe('menu as one document (publicData)', () => {
+  it('anyone can read it, nobody can write it from the browser', async () => {
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'publicData/menu')));
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'publicData/menuVersion')));
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'publicData/menu'), { json: '[]' }));
+    await assertFails(setDoc(doc(env.authenticatedContext('s', staffClaims).firestore(), 'publicData/menuVersion'), { version: 1 }));
+  });
+});
+
 describe('orders', () => {
   it('owner of the order can read it', () => assertSucceeds(getDoc(doc(env.authenticatedContext('alice').firestore(), 'orders/o1'))));
   it('another user cannot read it', () => assertFails(getDoc(doc(env.authenticatedContext('bob').firestore(), 'orders/o1'))));
