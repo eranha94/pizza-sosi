@@ -1,4 +1,5 @@
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { FUNCTIONS_REGION } from '@pizza-sosi/contracts';
 import { db, COL } from '../firebase.js';
@@ -67,6 +68,8 @@ export async function rebuildPublicMenu(why: string): Promise<{ count: number; b
   const written = await db.runTransaction(async (tx) => {
     const cur = await tx.get(menuRef());
     if (Number(cur.get('readAt') ?? 0) > readAt) return false;
+    // Nothing changed (e.g. the hourly safety rebuild): leave it, so the TV doesn't re-download.
+    if (!tooBig && cur.get('json') === json) return false;
     tx.set(menuRef(), tooBig ? { tooBig: true, json: '[]', count: items.length, readAt } : { json, count: items.length, bytes, readAt });
     tx.set(versionRef(), { version: readAt });
     return true;
@@ -80,6 +83,17 @@ export const onMenuChanged = onDocumentWritten(
   { document: 'menuItems/{itemId}', region: FUNCTIONS_REGION, retry: false, maxInstances: 2 },
   async (event) => {
     await rebuildPublicMenu(`item ${event.params.itemId}`);
+  },
+);
+
+/**
+ * Safety net: if a rebuild after a change ever failed (a server hiccup), the site would keep showing the
+ * previous menu until the next change. Every hour it is checked against the dishes and fixed if needed.
+ */
+export const publicMenuHourly = onSchedule(
+  { schedule: 'every 60 minutes', region: FUNCTIONS_REGION, timeZone: 'Asia/Jerusalem', maxInstances: 1, retryCount: 0 },
+  async () => {
+    await rebuildPublicMenu('hourly check');
   },
 );
 
