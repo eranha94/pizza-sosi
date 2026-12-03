@@ -909,10 +909,11 @@ select { width: 100%; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { .wheel-banner__pizza { animation: none; } }
 
 /* ---------- Home: hero slides ---------- */
+.hero__track .hero__cta { bottom: 96px; }
 .hero__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .hero__track::-webkit-scrollbar { display: none; }
 .hero__slide { position: relative; flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
-.hero__dots { position: absolute; inset-inline: 0; bottom: 18px; display: flex; justify-content: center; gap: 8px; z-index: 2; }
+.hero__dots { position: absolute; inset-inline: 0; bottom: 50px; display: flex; justify-content: center; gap: 8px; z-index: 2; }
 .hero__dot { width: 34px; height: 24px; padding: 10px 0; border: 0; background: none; cursor: pointer; }
 .hero__dot span { display: block; height: 4px; border-radius: 4px; background: rgb(255 255 255 / .45); overflow: hidden; box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .hero__dot.is-on span { background: rgb(255 255 255 / .55); }
@@ -925,7 +926,7 @@ select { width: 100%; text-overflow: ellipsis; }
 .hero-deal, .hero-wheel {
   --deal-bg: #c8102e; --deal-ink: #fff; --deal-soft: rgb(255 255 255 / .84);
   height: min(78vh, 720px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(16px, 4vw, 56px);
-  padding: 32px clamp(20px, 6vw, 88px) 64px;
+  padding: 32px clamp(20px, 6vw, 88px) 96px;
   background: radial-gradient(90% 120% at 85% 40%, rgb(255 255 255 / .16), transparent 60%), radial-gradient(120% 90% at 0% 100%, rgb(0 0 0 / .25), transparent 60%), var(--deal-bg);
   color: var(--deal-ink);
 }
@@ -971,7 +972,7 @@ select { width: 100%; text-overflow: ellipsis; }
 @keyframes hero-wheel-turn { to { transform: rotate(-360deg); } }
 
 @media (max-width: 767px) {
-  .hero-deal, .hero-wheel { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; align-content: center; padding: 24px 22px 60px; gap: 12px; text-align: start; }
+  .hero-deal, .hero-wheel { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; align-content: center; padding: 20px 22px 92px; gap: 12px; text-align: start; }
   .hero-deal__art, .hero-wheel__art { width: min(72vw, 300px); max-height: 38vh; aspect-ratio: 1; }
   .hero-deal__copy h2 { font-size: 2.1rem; }
   .hero-deal__price strong { font-size: 2.6rem; }
