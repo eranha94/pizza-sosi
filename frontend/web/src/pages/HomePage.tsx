@@ -13,6 +13,7 @@ import { useLocation } from 'react-router';
 import { usePageTitle } from '../lib/a11y';
 import { useLiveDeals } from '../lib/promos';
 import { DealsSection, useAddDeal } from '../components/Deals';
+import { HeroSlides } from '../components/HeroSlides';
 
 export function HomePage() {
   const menu = useMenu();
@@ -86,7 +87,11 @@ export function HomePage() {
 
   return (
     <>
-      <section className="hero" aria-labelledby="hero-title">
+      <HeroSlides
+        deals={liveDeals}
+        onAddDeal={addDeal.start}
+        first={
+          <>
         <picture>
           <source media="(min-width: 768px)" srcSet="/brand/hero-desktop.webp" />
           <img className="hero__photo" src="/brand/hero-mobile-sm.webp" srcSet="/brand/hero-mobile-sm.webp 540w, /brand/hero-mobile-md.webp 810w, /brand/hero-mobile.webp 1080w" sizes="100vw" alt="פיצה עם ירקות טריים, זיתים וגבינה" width="1080" height="1350" fetchPriority="high" />
@@ -96,12 +101,15 @@ export function HomePage() {
           <img src="/brand/pizza-sosi-badge.svg" alt="" width="470" height="300" />
         </div>
         <a className="button button--primary hero__cta" href="#menu">לתפריט ולהזמנה</a>
-      </section>
+          </>
+        }
+      />
 
       <StoreStatusCard />
       <WheelBanner />
 
       <section id="menu" className="menu" aria-label="התפריט">
+        {!filtering && byCategory.length > 1 && <CategoryTiles cats={byCategory} bucket={bucket.data ?? ''} label={(id) => categoryLabel(cats, id)} />}
         {(menu.data?.length ?? 0) > 0 && (
           <div className="menu-tools" role="search">
             <label className="menu-search">
@@ -231,4 +239,40 @@ function useReveal() {
     items.forEach((el) => io.observe(el));
     return () => io.disconnect();
   });
+}
+
+/**
+ * Big picture tiles, one per category, above the menu: you see at a glance what there is and jump in.
+ * The picture is the category's first dish that has a photo (the owner's menu order decides).
+ */
+function CategoryTiles({ cats, bucket, label }: { cats: { id: CategoryId; items: MenuItem[] }[]; bucket: string; label: (id: CategoryId) => string }) {
+  return (
+    <nav className="cat-tiles" aria-label="קטגוריות">
+      <ul>
+        {cats.map((c) => {
+          const pic = c.items.find((m) => m.imagePath);
+          return (
+            <li key={c.id}>
+              <a
+                href={`#cat-${c.id}`}
+                className="cat-tile"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToCategory(c.id);
+                }}
+              >
+                {pic ? (
+                  <img src={imageUrl(bucket, pic.imagePath) ?? undefined} srcSet={thumbSrcSet(bucket, pic.imagePath) ?? undefined} sizes="(min-width: 900px) 180px, 42vw" alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <span className="cat-tile__blank" aria-hidden="true">🍕</span>
+                )}
+                <span className="cat-tile__name">{label(c.id)}</span>
+                <span className="cat-tile__count">{c.items.length} מנות</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
 }
