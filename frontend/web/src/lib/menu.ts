@@ -39,7 +39,10 @@ function toMenuItem(id: string, d: Record<string, unknown>): MenuItem | null {
     imagePath: typeof d.imagePath === 'string' ? d.imagePath : null,
     order: typeof d.order === 'number' ? d.order : 0,
     active: d.active === true,
-    addOnGroups: Array.isArray(d.addOnGroups) ? (d.addOnGroups as MenuItem['addOnGroups']) : [],
+    // Groups saved before "max selections" existed have no maxSelect: that means no limit (null).
+    addOnGroups: Array.isArray(d.addOnGroups)
+      ? (d.addOnGroups as MenuItem['addOnGroups']).map((g) => ({ ...g, maxSelect: typeof g.maxSelect === 'number' ? g.maxSelect : null }))
+      : [],
     tags: Array.isArray(d.tags) ? (d.tags.filter((t) => t in ITEM_TAG_LABELS) as MenuItem['tags']) : [],
   };
 }
