@@ -899,8 +899,10 @@ select { width: 100%; text-overflow: ellipsis; }
 .wheel-banner__text p { margin: 0 0 8px; }
 .wheel-banner__prizes { font-size: .9rem; color: var(--ink-soft); }
 @keyframes wheel-idle { to { transform: rotate(360deg); } }
+.wheel-banner--holder { min-height: 186px; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 @media (max-width: 560px) {
   .wheel-banner { grid-template-columns: 110px 1fr; gap: 12px; margin: 14px 12px; padding: 12px; }
+  .wheel-banner--holder { min-height: 270px; }
   .wheel-banner__text h2 { font-size: 1.3rem; }
   .wheel-banner__text p { font-size: .92rem; }
 }

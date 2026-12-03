@@ -4,7 +4,10 @@ import { PizzaWheel } from './PizzaWheel';
 
 /** Home page: tells customers about "גלגל סוסי" (only while it is on). */
 export function WheelBanner() {
-  const wheel = useWheelPublic().data;
+  const q = useWheelPublic();
+  // First visit, still loading: hold the banner's place so the menu below doesn't jump when it arrives.
+  if (q.isPending) return <div className="wheel-banner wheel-banner--holder" aria-hidden="true" />;
+  const wheel = q.data;
   if (!wheel) return null;
   // A taste of the slices, ending with the last one (the owner keeps the big prize last).
   const first = wheel.slices.slice(0, Math.min(3, wheel.slices.length - 1)).map((s) => s.label).join(', ');

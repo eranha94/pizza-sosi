@@ -111,15 +111,37 @@ export type WheelPublic = {
     prizes: { label: string; emoji: string; text: string; chance: number; monthlyLimit: number | null }[];
   };
 };
+/**
+ * The last answer is kept on the device, so a returning visitor sees the banner right away instead of
+ * the page jumping down when it arrives. Refreshed in the background every visit.
+ */
+const WHEEL_CACHE = 'ps.wheelPublic.v1';
+function cachedWheel(): { v: WheelPublic | null } | undefined {
+  try {
+    const raw = localStorage.getItem(WHEEL_CACHE);
+    return raw ? (JSON.parse(raw) as { v: WheelPublic | null }) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** "גלגל סוסי" for the home-page banner (null when off). */
 export function useWheelPublic() {
+  const cached = cachedWheel();
   return useQuery({
     queryKey: ['wheel-public'],
     staleTime: 5 * 60_000,
+    ...(cached ? { initialData: cached.v, initialDataUpdatedAt: 0 } : {}),
     queryFn: async (): Promise<WheelPublic | null> => {
       const [db, { doc, getDoc }] = await Promise.all([menuDb(), import('firebase/firestore/lite')]);
       const d = (await getDoc(doc(db, 'settings', 'wheelPublic'))).data() as WheelPublic | undefined;
-      return d?.enabled && Array.isArray(d.slices) && d.slices.length >= 2 ? d : null;
+      const v = d?.enabled && Array.isArray(d.slices) && d.slices.length >= 2 ? d : null;
+      try {
+        localStorage.setItem(WHEEL_CACHE, JSON.stringify({ v }));
+      } catch {
+        /* storage full or blocked – fine */
+      }
+      return v;
     },
   });
 }
