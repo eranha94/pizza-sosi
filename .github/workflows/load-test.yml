@@ -1,8 +1,10 @@
 name: Load test (emulator)
 
 # Many customers ordering at once against the real Cloud Functions in the Firebase emulator.
-# Manual only; never touches production.
+# Runs when the test itself changes, or by hand. Never touches production.
 on:
+  push:
+    paths: ['tests/e2e/load.ts', '.github/workflows/load-test.yml']
   workflow_dispatch:
     inputs:
       burst: { description: 'Orders fired at the same moment', default: '60' }
@@ -25,4 +27,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter ./backend/functions run build:deploy
       - name: Load test
-        run: npx firebase emulators:exec --only auth,firestore,functions --project demo-pizza-sosi "cd tests/e2e && npx --yes tsx load.ts ${{ inputs.burst }} ${{ inputs.waves }}"
+        run: npx firebase emulators:exec --only auth,firestore,functions --project demo-pizza-sosi "cd tests/e2e && npx --yes tsx load.ts ${{ inputs.burst || 60 }} ${{ inputs.waves || 3 }}"
