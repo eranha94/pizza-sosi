@@ -5,6 +5,9 @@ import './styles.css';
 import { App } from './App';
 import { watchForUpdates } from './lib/updates';
 import { rememberPayTestFlag } from './config/payments';
+import { installErrorReporting } from './lib/errorReport';
+
+installErrorReporting();
 
 // ?paytest=1 on any page marks this device as the card-payment tester (read before the router drops it).
 rememberPayTestFlag();

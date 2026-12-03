@@ -12,14 +12,31 @@ import {
   type WheelRewardView,
 } from '@pizza-sosi/contracts';
 import { services, ensureSignedIn } from './firebase';
+import { crumb, reportError } from './errorReport';
+
+/** Failures that are our fault (not "the coupon expired"): server crashed, timed out, refused us. */
+function unexpected(e: unknown): boolean {
+  if (!(e instanceof FunctionsError)) return false; // offline etc. – the customer's network
+  if (['functions/internal', 'functions/unknown', 'functions/deadline-exceeded', 'functions/unauthenticated', 'functions/permission-denied'].includes(e.code)) return true;
+  // Our own business answers are in Hebrew; anything else is a real problem.
+  return !/[\u0590-\u05FF]/.test(e.message);
+}
 
 /** The only door from the browser to the backend. */
 async function call<Req, Res>(name: string, data: Req): Promise<Res> {
-  await ensureSignedIn();
-  const { functions } = await services();
-  const fn = httpsCallable<Req, Res>(functions, name, { limitedUseAppCheckTokens: true });
-  const res = await fn(data);
-  return res.data;
+  try {
+    await ensureSignedIn();
+    const { functions } = await services();
+    const fn = httpsCallable<Req, Res>(functions, name, { limitedUseAppCheckTokens: true });
+    const res = await fn(data);
+    crumb('api', `${name} ✓`);
+    return res.data;
+  } catch (e) {
+    const code = e instanceof FunctionsError ? e.code.replace('functions/', '') : 'network';
+    crumb('api', `${name} ✗ ${code}${e instanceof FunctionsError && /[\u0590-\u05FF]/.test(e.message) ? ': ' + e.message : ''}`);
+    if (unexpected(e)) void reportError('server', e, `${name} (${code})`);
+    throw e;
+  }
 }
 
 export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResponse> {

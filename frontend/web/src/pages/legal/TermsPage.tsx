@@ -1,6 +1,10 @@
 import { Link } from 'react-router';
 import { BUSINESS } from '../../config/business';
 import { LegalLayout, Section } from './LegalLayout';
+import { useLoyaltyRules, useWheelPublic, rewardText } from '../../lib/promos';
+import { useCategories } from '../../lib/menu';
+
+const nis = (agorot: number) => `${agorot % 100 === 0 ? agorot / 100 : (agorot / 100).toFixed(2)} ₪`;
 
 const S = [
   { id: 'general', title: 'כללי' },
@@ -10,6 +14,7 @@ const S = [
   { id: 'cancel', title: 'ביטול הזמנה והחזרים' },
   { id: 'allergens', title: 'אלרגנים ומידע על המזון' },
   { id: 'updates', title: 'עדכונים בוואטסאפ ובמייל' },
+  { id: 'promos', title: 'מבצעים, קופונים, כרטיסייה וגלגל סוסי' },
   { id: 'use', title: 'שימוש באתר' },
   { id: 'liability', title: 'אחריות' },
   { id: 'ip', title: 'קניין רוחני' },
@@ -92,14 +97,16 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section id="use" title="8. שימוש באתר">
+      <PromosSection />
+
+      <Section id="use" title="9. שימוש באתר">
         <ul>
           <li>אין לבצע הזמנות פיקטיביות, להפריע לפעולת האתר, לנסות לעקוף את מנגנוני האבטחה שלו או לאסוף ממנו מידע באופן אוטומטי.</li>
           <li>האתר מוגן במנגנוני אבטחה ובזיהוי שימוש חריג. אנחנו רשאים לחסום שימוש לרעה ולבטל הזמנות שבוצעו בניגוד לתקנון.</li>
         </ul>
       </Section>
 
-      <Section id="liability" title="9. אחריות">
+      <Section id="liability" title="10. אחריות">
         <ul>
           <li>אנחנו עושים מאמץ שהמידע באתר (תפריט, מחירים, שעות) יהיה מדויק ועדכני. ייתכנו טעויות, ובמקרה כזה נתקן אותן ונעדכן אותך לפני ביצוע ההזמנה.</li>
           <li>האתר מופעל כפי שהוא (AS IS). ייתכנו הפסקות או תקלות, למשל בשל תחזוקה או בעיות אצל ספקי תקשורת. במקרה כזה אפשר תמיד להזמין בטלפון.</li>
@@ -107,23 +114,108 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section id="ip" title="10. קניין רוחני">
+      <Section id="ip" title="11. קניין רוחני">
         <p>
           השם &quot;{BUSINESS.name}&quot;, הלוגו, העיצוב, התמונות והתכנים באתר שייכים לעסק. אין להעתיק או להשתמש בהם ללא אישור בכתב. סמלי הרשתות
           החברתיות שייכים לבעליהם ומוצגים לצורך הפניה בלבד.
         </p>
       </Section>
 
-      <Section id="law" title="11. דין וסמכות שיפוט">
+      <Section id="law" title="12. דין וסמכות שיפוט">
         <p>על התקנון ועל השימוש באתר יחולו דיני מדינת ישראל. סמכות השיפוט נתונה לבתי המשפט המוסמכים במחוז חיפה.</p>
       </Section>
 
-      <Section id="contact" title="12. יצירת קשר">
+      <Section id="contact" title="13. יצירת קשר">
         <p>
           לכל שאלה, בקשה או תלונה: טלפון <a href={`tel:${BUSINESS.phone}`} dir="ltr">{BUSINESS.phone}</a>, מייל{' '}
           <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>. נשמח לעזור.
         </p>
       </Section>
     </LegalLayout>
+  );
+}
+
+/** Section 8: promotions. The wheel's prizes, chances and limits are read live from what the owner set. */
+function PromosSection() {
+  const wheel = useWheelPublic().data;
+  const loyalty = useLoyaltyRules().data;
+  const cats = useCategories();
+  const t = wheel?.terms;
+  return (
+    <Section id="promos" title="8. מבצעים, קופונים, כרטיסייה וגלגל סוסי">
+      <h3>כללי לכל ההטבות</h3>
+      <ul>
+        <li>מבצעים והטבות מוצגים באתר לתקופה מוגבלת ועד גמר המלאי, ואנחנו רשאים לשנות או להפסיק אותם בכל עת. הטבה שכבר ניתנה לך תכובד עד סוף תוקפה.</li>
+        <li>ההטבות אישיות, קשורות למספר הטלפון שבהזמנה, ואינן ניתנות להמרה בכסף, לפיצול או להעברה. אין עודף על הטבה שלא נוצלה במלואה.</li>
+        <li>ההנחות מחושבות על המוצרים בלבד, לא על דמי המשלוח, בסדר הזה: מבצעי עגלה, הטבת כרטיסייה, פרס מהגלגל ולבסוף קופון – כל אחת על מה שנשאר לתשלום.</li>
+        <li>אם הזמנה שבה מומשה הטבה מבוטלת – ההטבה חוזרת אליך (כל עוד היא עדיין בתוקף).</li>
+        <li>שימוש לרעה בהטבות (למשל הזמנות פיקטיביות או שימוש בכמה מספרי טלפון כדי לקבל הטבה שוב) יאפשר לנו לבטל את ההטבה ואת ההזמנה.</li>
+      </ul>
+
+      <h3>קופונים</h3>
+      <ul>
+        <li>לכל קופון תנאים משלו שמוצגים כשמזינים אותו: גובה ההנחה, סכום הזמנה מינימלי, תוקף ומספר שימושים.</li>
+        <li>אלא אם נכתב אחרת, קופון ניתן לשימוש פעם אחת לכל מספר טלפון, ואפשר להשתמש בקופון אחד בהזמנה.</li>
+      </ul>
+
+      <h3>כרטיסיית נאמנות</h3>
+      {loyalty ? (
+        <ul>
+          <li>
+            על כל הזמנה שהושלמה{loyalty.minOrderAgorot > 0 ? ` בסך ${nis(loyalty.minOrderAgorot)} לפחות (אחרי הנחות)` : ''} נוספת חותמת לכרטיסייה של מספר הטלפון.
+            אחרי {loyalty.ordersRequired} חותמות מקבלים: <strong>{rewardText(loyalty.reward, cats)}</strong>, למימוש בהזמנה הבאה.
+          </li>
+          <li>הזמנה שבוטלה לא מזכה בחותמת.</li>
+        </ul>
+      ) : (
+        <p>כשהכרטיסייה פעילה, תנאיה (מספר ההזמנות וההטבה) מוצגים באתר ובדף המעקב של ההזמנה.</p>
+      )}
+
+      <h3 id="wheel">גלגל סוסי</h3>
+      <ul>
+        <li><strong>כל סיבוב זוכה בפרס.</strong> אין צורך בתשלום נוסף או בפעולה מעבר להזמנה רגילה.</li>
+        <li>
+          אפשר לסובב פעם אחת על כל הזמנה שהושלמה{wheel?.minOrderAgorot ? ` בסך ${nis(wheel.minOrderAgorot)} לפחות (אחרי הנחות, בלי משלוח)` : ''}, מדף המעקב של ההזמנה,
+          {t ? ` בתוך ${t.spinWithinDays} ימים מסיום ההזמנה.` : ' בזמן שמוצג שם.'}
+        </li>
+        <li>
+          הפרס נשמר על מספר הטלפון שבהזמנה ומיועד <strong>להזמנה הבאה</strong>
+          {t ? `: בתוקף ${t.validDays} ימים${t.redeemMinOrderAgorot > 0 ? `, בהזמנה של ${nis(t.redeemMinOrderAgorot)} לפחות` : ''}.` : ', בתוקף ובתנאים שמוצגים עם הזכייה.'}{' '}
+          מסמנים אותו בעמוד התשלום. בהזמנה אחת אפשר לממש פרס אחד מהגלגל.
+        </li>
+        <li>הפרס נקבע בהגרלה ממוחשבת בשרת שלנו לפי הסיכויים שבטבלה – ולא לפי המקום שבו הגלגל נעצר על המסך (הפרוסות על המסך שוות בגודלן לצורך התצוגה בלבד).</li>
+        <li>לחלק מהפרסים יש מכסה חודשית. כשהמכסה של פרס מתמלאת, הוא יוצא מההגרלה עד סוף החודש, וסיכויו מתחלק באופן יחסי בין שאר הפרסים.</li>
+        <li>פרס של מוצר חינם ניתן על הפריט היקר ביותר מאותה קטגוריה בעגלה, עד הסכום שכתוב בטבלה. פרס של אחוז הנחה מוגבל לסכום שכתוב בטבלה.</li>
+      </ul>
+      {t && t.prizes.length > 0 ? (
+        <div className="table-scroll">
+          <table className="legal-table">
+            <caption>הפרסים בגלגל כרגע</caption>
+            <thead>
+              <tr>
+                <th scope="col">פרס</th>
+                <th scope="col">מה מקבלים</th>
+                <th scope="col">סיכוי</th>
+                <th scope="col">מכסה חודשית</th>
+              </tr>
+            </thead>
+            <tbody>
+              {t.prizes.map((p) => (
+                <tr key={p.label}>
+                  <td>
+                    <span aria-hidden="true">{p.emoji}</span> {p.label}
+                  </td>
+                  <td>{p.text}</td>
+                  <td dir="ltr">{p.chance}%</td>
+                  <td>{p.monthlyLimit === null ? 'ללא' : `עד ${p.monthlyLimit} זוכים`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p>{wheel === undefined ? 'טוען את רשימת הפרסים…' : 'כשהגלגל פעיל, רשימת הפרסים והסיכויים מופיעה כאן.'}</p>
+      )}
+    </Section>
   );
 }

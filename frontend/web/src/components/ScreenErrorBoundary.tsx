@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { reportError } from '../lib/errorReport';
 
 /**
  * The TV screen must never stay blank. If something breaks, show what happened (so it can be reported)
@@ -9,7 +10,8 @@ export class ScreenErrorBoundary extends Component<{ children: ReactNode }, { er
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
-  override componentDidCatch() {
+  override componentDidCatch(error: Error) {
+    void reportError('crash', error, 'מסך טלוויזיה');
     window.setTimeout(() => location.reload(), 30_000);
   }
   override render() {

@@ -469,6 +469,12 @@ h1[tabindex='-1']:focus { outline: none; }
 .legal__toc a, .legal a { color: inherit; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .legal__section { scroll-margin-top: calc(var(--header-h) + 16px); }
 .legal__section h2 { font-size: 1.2rem; margin: 0 0 6px; }
+.legal__section h3 { font-size: 1.05rem; margin: 14px 0 4px; }
+.table-scroll { overflow-x: auto; }
+.legal-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.legal-table caption { text-align: start; font-weight: 700; padding-bottom: 6px; }
+.legal-table th, .legal-table td { text-align: start; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.legal-table th { font-weight: 700; }
 .legal__section p, .legal__section ul { margin: 0 0 8px; }
 .legal__section ul { padding-inline-start: 20px; display: grid; gap: 4px; }
 .legal__foot { border-top: 1.5px dashed var(--line); padding-top: 14px; display: grid; gap: 8px; }

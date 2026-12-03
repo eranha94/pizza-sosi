@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/Layout';
 import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
+import { AppErrorBoundary, RouteCrumbs } from './components/AppErrorBoundary';
 import { HomePage } from './pages/HomePage';
 
 const CartPage = lazy(() => import('./pages/CartPage'));
@@ -21,6 +22,8 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <RouteCrumbs />
+        <AppErrorBoundary>
         <Suspense fallback={<p className="page-loading">טוען…</p>}>
           <Routes>
             <Route path="screen" element={<ScreenErrorBoundary><ScreenPage /></ScreenErrorBoundary>} />
@@ -37,6 +40,7 @@ export function App() {
             </Route>
           </Routes>
         </Suspense>
+        </AppErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>
   );

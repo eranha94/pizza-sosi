@@ -27,6 +27,12 @@ service firebase.storage {
       allow delete: if isOwner();
     }
 
+    // Screenshots attached to automatic error reports (written by the server only)
+    match /error_shots/{issue}/{file} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

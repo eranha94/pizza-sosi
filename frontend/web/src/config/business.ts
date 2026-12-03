@@ -15,5 +15,5 @@ export const BUSINESS = {
   email: 'support@pizza-sosi.co.il',
   site: 'pizza-sosi.co.il',
   /** Date the legal texts were last updated. */
-  legalUpdated: '16 בנובמבר 2026',
+  legalUpdated: '3 בדצמבר 2026',
 };

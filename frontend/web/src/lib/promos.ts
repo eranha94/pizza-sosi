@@ -99,7 +99,18 @@ export function useLoyaltyRules() {
 
 export const rewardText = (r: LoyaltyReward, cats: CategoryDef[] = DEFAULT_CATEGORIES) => loyaltyRewardLabel(r, (id) => categorySingular(cats, id));
 
-export type WheelPublic = { enabled: boolean; minOrderAgorot: number; slices: { id: string; label: string; emoji: string }[] };
+export type WheelPublic = {
+  enabled: boolean;
+  minOrderAgorot: number;
+  slices: { id: string; label: string; emoji: string }[];
+  /** Rules for the terms page (written when the owner saves the wheel). */
+  terms?: {
+    validDays: number;
+    redeemMinOrderAgorot: number;
+    spinWithinDays: number;
+    prizes: { label: string; emoji: string; text: string; chance: number; monthlyLimit: number | null }[];
+  };
+};
 /** "גלגל סוסי" for the home-page banner (null when off). */
 export function useWheelPublic() {
   return useQuery({

@@ -12,4 +12,5 @@ export * from './orders.js';
 export * from './admin.js';
 export * from './promos.js';
 export * from './wheel.js';
+export * from './support.js';
 

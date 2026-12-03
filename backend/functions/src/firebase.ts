@@ -10,6 +10,7 @@ db.settings({ ignoreUndefinedProperties: true });
 export const COL = {
   menuItems: 'menuItems',
   publicData: 'publicData',
+  clientErrors: 'clientErrors',
   orders: 'orders',
   settings: 'settings',
   counters: 'counters',

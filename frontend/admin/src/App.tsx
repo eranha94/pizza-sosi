@@ -9,11 +9,12 @@ import { useActiveOrders, isNew } from './orders';
 
 const MenuEditor = lazy(() => import('./MenuEditor').then((m) => ({ default: m.MenuEditor })));
 const ScreenSettingsPage = lazy(() => import('./ScreenSettingsPage').then((m) => ({ default: m.ScreenSettingsPage })));
+const IssuesPage = lazy(() => import('./IssuesPage').then((m) => ({ default: m.IssuesPage })));
 const PromosPage = lazy(() => import('./PromosPage').then((m) => ({ default: m.PromosPage })));
 const SalesSummary = lazy(() => import('./SalesSummary').then((m) => ({ default: m.SalesSummary })));
 
 interface Session { user: User; role: 'owner' | 'staff' | null; mfa: boolean; enrolled: boolean }
-type Tab = 'orders' | 'store' | 'menu' | 'promos' | 'summary' | 'screen';
+type Tab = 'orders' | 'store' | 'menu' | 'promos' | 'summary' | 'screen' | 'issues';
 
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -70,11 +71,12 @@ const TABS: { id: Tab; label: string; ownerOnly?: boolean }[] = [
   { id: 'promos', label: 'מבצעים', ownerOnly: true },
   { id: 'summary', label: 'דוחות', ownerOnly: true },
   { id: 'screen', label: 'מסך' },
+  { id: 'issues', label: 'תקלות', ownerOnly: true },
 ];
 
 function readTab(): Tab {
   const h = location.hash.replace('#', '');
-  return h === 'store' || h === 'menu' || h === 'promos' || h === 'summary' || h === 'screen' ? h : 'orders';
+  return h === 'store' || h === 'menu' || h === 'promos' || h === 'summary' || h === 'screen' || h === 'issues' ? h : 'orders';
 }
 
 function Shell({ session }: { session: Session }) {
@@ -126,6 +128,11 @@ function Shell({ session }: { session: Session }) {
         {current === 'promos' && (
           <Suspense fallback={<p className="muted">טוען…</p>}>
             <PromosPage />
+          </Suspense>
+        )}
+        {current === 'issues' && (
+          <Suspense fallback={<p className="muted">טוען…</p>}>
+            <IssuesPage />
           </Suspense>
         )}
         {current === 'menu' && (

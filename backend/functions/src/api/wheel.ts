@@ -50,14 +50,31 @@ const prizeText = async (p: WheelPrize) => {
 /** The wheel's slices: active prizes with a chance, in the owner's order (chances stay on the server). */
 const slicesOf = (w: WheelSettings) => w.prizes.filter((p) => p.active && p.chance > 0).map((p) => ({ id: p.id, label: p.label, emoji: p.emoji }));
 
+/** Days after the order is completed in which its spin can still be used. */
+const SPIN_WITHIN_DAYS = 7;
+
 /* ---------- Owner ---------- */
 
 export const adminUpdateWheel = secureCall<{ ok: true }>(async (req) => {
   const { uid } = requireStaff(req, ['owner']);
   const s = validate(WheelSettings, req.data);
   await wheelRef().set({ ...s, updatedAt: FieldValue.serverTimestamp() });
-  // What the site may show (home-page banner): on/off, the minimum and the slices – never the chances.
-  await db.collection(COL.settings).doc('wheelPublic').set({ enabled: s.enabled, minOrderAgorot: s.minOrderAgorot, slices: slicesOf(s), updatedAt: FieldValue.serverTimestamp() });
+  // What the site may show: the banner (on/off, minimum, slices) and the rules for the terms page –
+  // there every prize is listed with what it gives, its chance and its monthly limit (fair-play disclosure).
+  const cats = categoriesOf(await loadStoreSettings());
+  const live = s.prizes.filter((p) => p.active && p.chance > 0);
+  await db.collection(COL.settings).doc('wheelPublic').set({
+    enabled: s.enabled,
+    minOrderAgorot: s.minOrderAgorot,
+    slices: slicesOf(s),
+    terms: {
+      validDays: s.validDays,
+      redeemMinOrderAgorot: s.redeemMinOrderAgorot,
+      spinWithinDays: SPIN_WITHIN_DAYS,
+      prizes: live.map((p) => ({ label: p.label, emoji: p.emoji, text: wheelRewardText(p.reward, (id) => categorySingular(cats, id)), chance: p.chance, monthlyLimit: p.monthlyLimit })),
+    },
+    updatedAt: FieldValue.serverTimestamp(),
+  });
   await audit(uid, 'wheel.settings', 'wheel', { enabled: s.enabled, prizes: s.prizes.length });
   return { ok: true };
 });
@@ -90,7 +107,7 @@ export const getWheel = secureCall<WheelView>(async (req) => {
   if (o.status !== 'completed') return { enabled: true, canSpin: false, reason: 'הגלגל נפתח כשההזמנה מסתיימת', slices };
   if (paidOf(o) < w.minOrderAgorot) return { enabled: true, canSpin: false, reason: `הגלגל מהזמנה של ${formatAgorot(w.minOrderAgorot)}`, slices };
   const doneAt = Date.parse(((o.statusHistory ?? []) as { status: string; at: string }[]).filter((h) => h.status === 'completed').pop()?.at ?? '');
-  if (doneAt && Date.now() - doneAt > 7 * DAY) return { enabled: true, canSpin: false, reason: 'עבר הזמן לסובב על ההזמנה הזאת', slices };
+  if (doneAt && Date.now() - doneAt > SPIN_WITHIN_DAYS * DAY) return { enabled: true, canSpin: false, reason: 'עבר הזמן לסובב על ההזמנה הזאת', slices };
   return { enabled: true, canSpin: true, slices };
 });
 

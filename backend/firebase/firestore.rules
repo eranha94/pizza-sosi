@@ -47,6 +47,15 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // Automatic error reports from the site: the owner reads them in the admin; only the server writes.
+    match /clientErrors/{id} {
+      allow read: if isStaff() && request.auth.token.role == 'owner';
+      allow write: if false;
+      match /events/{eventId} {
+        allow read: if isStaff() && request.auth.token.role == 'owner';
+        allow write: if false;
+      }
+    }
     match /settings/wheelPublic {
       allow read: if true;
       allow write: if false;

@@ -43,6 +43,17 @@ describe('menu as one document (publicData)', () => {
   });
 });
 
+describe('automatic error reports (clientErrors)', () => {
+  const ownerClaims = { ...staffClaims, role: 'owner' };
+  it('only the owner reads them; nobody writes from the browser', async () => {
+    await assertSucceeds(getDocs(collection(env.authenticatedContext('o', ownerClaims).firestore(), 'clientErrors')));
+    await assertSucceeds(getDocs(collection(env.authenticatedContext('o', ownerClaims).firestore(), 'clientErrors/x/events')));
+    await assertFails(getDocs(collection(env.authenticatedContext('s', staffClaims).firestore(), 'clientErrors')));
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'clientErrors')));
+    await assertFails(setDoc(doc(env.authenticatedContext('o', ownerClaims).firestore(), 'clientErrors/x'), { count: 1 }));
+  });
+});
+
 describe('orders', () => {
   it('owner of the order can read it', () => assertSucceeds(getDoc(doc(env.authenticatedContext('alice').firestore(), 'orders/o1'))));
   it('another user cannot read it', () => assertFails(getDoc(doc(env.authenticatedContext('bob').firestore(), 'orders/o1'))));

@@ -132,6 +132,8 @@ export const API = {
   getLoyalty: 'getLoyalty',
   adminUpdateWheel: 'adminUpdateWheel',
   adminRebuildPublicMenu: 'adminRebuildPublicMenu',
+  reportClientError: 'reportClientError',
+  adminResolveClientError: 'adminResolveClientError',
   getWheel: 'getWheel',
   spinWheel: 'spinWheel',
   getWheelRewards: 'getWheelRewards',

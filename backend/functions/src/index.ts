@@ -31,5 +31,6 @@ export {
 export { onOrderLoyalty } from './api/loyalty.js';
 export { adminUpdateWheel, getWheel, spinWheel, getWheelRewards } from './api/wheel.js';
 export { onMenuChanged, adminRebuildPublicMenu } from './api/publicMenu.js';
+export { reportClientError, adminResolveClientError } from './api/clientErrors.js';
 export { adminUpdatePayments, adminRefundOrder } from './api/payments.js';
 export { adminUpdateCourier, adminCallCourier } from './api/courier.js';
