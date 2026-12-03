@@ -18,3 +18,18 @@ export function ensurePublicMenu() {
       checked = false;
     });
 }
+
+let hourly = 0;
+
+/**
+ * Safety net while the admin is open (the kitchen tablet, all day): once an hour the server compares
+ * the ready menu with the dishes and fixes it if a rebuild after a change ever failed.
+ */
+export function startHourlyMenuCheck() {
+  if (hourly) return () => {};
+  hourly = window.setInterval(() => void callAdmin(API.adminRebuildPublicMenu, {}).catch(() => {}), 60 * 60_000);
+  return () => {
+    window.clearInterval(hourly);
+    hourly = 0;
+  };
+}

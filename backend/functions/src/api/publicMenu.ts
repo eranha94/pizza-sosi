@@ -1,5 +1,4 @@
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
-import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { FUNCTIONS_REGION } from '@pizza-sosi/contracts';
 import { db, COL } from '../firebase.js';
@@ -87,17 +86,9 @@ export const onMenuChanged = onDocumentWritten(
 );
 
 /**
- * Safety net: if a rebuild after a change ever failed (a server hiccup), the site would keep showing the
- * previous menu until the next change. Every hour it is checked against the dishes and fixed if needed.
+ * Builds it now: the first time after deploy, and every hour from the open admin (kitchen tablet) as a
+ * safety net in case a rebuild after a change ever failed. Unchanged → nothing is written. Staff only.
  */
-export const publicMenuHourly = onSchedule(
-  { schedule: 'every 60 minutes', region: FUNCTIONS_REGION, timeZone: 'Asia/Jerusalem', maxInstances: 1, retryCount: 0 },
-  async () => {
-    await rebuildPublicMenu('hourly check');
-  },
-);
-
-/** Builds it now (first time after deploy, or by hand). Staff only. */
 export const adminRebuildPublicMenu = secureCall<{ count: number; bytes: number }>(async (req) => {
   requireStaff(req);
   const { count, bytes } = await rebuildPublicMenu('admin');
