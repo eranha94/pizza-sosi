@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { WheelBanner } from '../components/WheelBanner';
 import { categoryLabel, ITEM_TAGS, ITEM_TAG_LABELS, formatAgorot, type ItemTag } from '@pizza-sosi/contracts/constants';
 import type { CategoryId, MenuItem } from '@pizza-sosi/contracts';
 import { useMenu, useBucket, useCategories } from '../lib/menu';
@@ -106,7 +105,6 @@ export function HomePage() {
       />
 
       <StoreStatusCard />
-      <WheelBanner />
 
       <section id="menu" className="menu" aria-label="התפריט">
         {!filtering && byCategory.length > 1 && <CategoryTiles cats={byCategory} bucket={bucket.data ?? ''} label={(id) => categoryLabel(cats, id)} />}
