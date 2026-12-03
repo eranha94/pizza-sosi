@@ -67,5 +67,5 @@ function friendly(e: unknown): Error {
   if (code === 'functions/deadline-exceeded') return new Error('השמירה לא הסתיימה בזמן – בדקו את החיבור לאינטרנט ונסו שוב');
   if (code === 'functions/unavailable') return new Error('אין חיבור לשרת כרגע – נסו שוב בעוד רגע');
   if (code === 'functions/internal' && /internal/i.test((e as Error).message ?? '')) return new Error('תקלה זמנית בשרת – נסו שוב');
-  return e instanceof Error ? e : new Error(String(e));
+  return e instanceof Error ? new Error(e.message.replace(/\s*\[\d{3}\]\s*$/, '')) : new Error(String(e));
 }

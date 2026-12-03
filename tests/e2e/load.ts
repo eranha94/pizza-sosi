@@ -63,7 +63,7 @@ async function main() {
 
   const unique = new Set(numbers).size === numbers.length;
   const sorted = [...numbers].sort((a, b) => a - b);
-  const gapless = sorted.every((n, i) => i === 0 || n === sorted[i - 1]! + 1);
+  const gapless = sorted.every((n, i) => i === 0 || n === sorted[i - 1]! + 1); // gaps only if an order is refused
   console.log(`\norders: ${numbers.length} ok, ${failures} failed | numbers unique: ${unique} | consecutive: ${gapless} | overall p95 ${Math.round(pct(all, 95))}ms`);
   if (failures || !unique) process.exit(1);
 }
