@@ -34,7 +34,23 @@
     },
     true
   );
-  setTimeout(function () {
-    loadClassic('timeout');
-  }, 8000);
+  // Slow phone on a slow network: if the app's file already arrived it is still starting – give it
+  // more time instead of loading a second copy of the site next to it.
+  var waited = 0;
+  function check() {
+    waited += 8000;
+    if (booted()) return;
+    var arrived = false;
+    try {
+      var list = performance.getEntriesByType('resource');
+      for (var i = 0; i < list.length; i++) {
+        if (/\/assets\/index-[^\/]*\.js/.test(list[i].name) && list[i].name.indexOf('-legacy') === -1) arrived = true;
+      }
+    } catch (e) {
+      /* no performance API – old browser, use the classic build */
+    }
+    if (arrived && waited < 32000) setTimeout(check, 8000);
+    else loadClassic('timeout');
+  }
+  setTimeout(check, 8000);
 })();
