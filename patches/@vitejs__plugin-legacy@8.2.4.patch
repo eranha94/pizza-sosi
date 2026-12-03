@@ -1,0 +1,18 @@
+diff --git a/dist/index.js b/dist/index.js
+index ac01ab3c9f594ee436f0d4d4b15caab08602c45d..a6d3d9f150a22fb6efb275df45e49f12239b932f 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -113,9 +113,11 @@ const detectModernBrowserVarName = "__vite_is_modern_browser";
+ */
+ const createDetectImportMetaResolveSupportModule = (chunkId) => `data:text/javascript,${chunkId != null ? `${JSON.stringify(chunkId)};` : ""}if(!import.meta.resolve)throw Error("import.meta.resolve not supported")`;
+ const detectModernBrowserDetector = `import.meta.url;import("_").catch(()=>1);(async function*(){})().next()`;
+-const detectModernBrowserCode = `import'${createDetectImportMetaResolveSupportModule(null)}';${detectModernBrowserDetector};window.${detectModernBrowserVarName}=true`;
++// Pizza Sosi patch: the site's security policy blocks data: scripts, so the same check is written inline.
++const inlineImportMetaResolveCheck = `if(!import.meta.resolve)throw Error("import.meta.resolve not supported");`;
++const detectModernBrowserCode = `${inlineImportMetaResolveCheck}${detectModernBrowserDetector};window.${detectModernBrowserVarName}=true`;
+ const dynamicFallbackInlineCode = `!function(){if(window.${detectModernBrowserVarName})return;console.warn("vite: loading legacy chunks, syntax error above and the same error below should be ignored");var e=document.getElementById("${legacyPolyfillId}"),n=document.createElement("script");n.src=e.src,n.onload=function(){${systemJSInlineCode}},document.body.appendChild(n)}();`;
+-const createModernChunkLegacyGuard = (chunkId) => `import'${createDetectImportMetaResolveSupportModule(chunkId)}';export function __vite_legacy_guard(){${detectModernBrowserDetector}};`;
++const createModernChunkLegacyGuard = (chunkId) => `${inlineImportMetaResolveCheck}export function __vite_legacy_guard(){${detectModernBrowserDetector}};`;
+ // src/index.ts
+ let babel;
+ async function loadBabel() {

@@ -66,25 +66,6 @@ function seo(): Plugin {
 }
 
 
-/**
- * plugin-legacy guards the modern build with `import 'data:text/javascript,…'`. Our security policy
- * (rightly) doesn't allow data: scripts, so that import failed in EVERY browser and everyone silently got
- * the slow classic build. Same check, written inline instead of as a data: import.
- */
-function legacyGuardWithoutDataUrl(): Plugin {
-  const GUARD = /import\s*'data:text\/javascript,[^']*?if\(!import\.meta\.resolve\)throw Error\("import\.meta\.resolve not supported"\)';?/g;
-  const INLINE = 'if(!import.meta.resolve)throw Error("import.meta.resolve not supported");';
-  return {
-    name: 'legacy-guard-without-data-url',
-    enforce: 'post',
-    generateBundle(_, bundle) {
-      for (const f of Object.values(bundle)) {
-        if (f.type === 'chunk' && !f.fileName.includes('-legacy')) f.code = f.code.replace(GUARD, INLINE);
-      }
-    },
-    transformIndexHtml: { order: 'post', handler: (html) => html.replace(GUARD, INLINE) },
-  };
-}
 
 export default defineConfig({
   plugins: [
@@ -99,7 +80,6 @@ export default defineConfig({
       modernPolyfills: true,
       renderLegacyChunks: true,
     }),
-    legacyGuardWithoutDataUrl(),
   ],
   // Only VITE_PUBLIC_* variables may reach the browser bundle.
   envPrefix: 'VITE_PUBLIC_',
