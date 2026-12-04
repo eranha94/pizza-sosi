@@ -20,9 +20,9 @@
   },
   "devDependencies": {
     "@pizza-sosi/contracts": "workspace:*",
+    "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.0",
-    "@types/node": "^24.0.0"
+    "vitest": "^5.1.2"
   }
 }

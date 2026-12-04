@@ -44,8 +44,9 @@
     try {
       var list = performance.getEntriesByType('resource');
       for (var i = 0; i < list.length; i++) {
-        if (/\/assets\/index-[^\/]*\.js/.test(list[i].name) && list[i].name.indexOf('-legacy') === -1) arrived = true;
+        if (/\/assets\/index-[^/]*\.js/.test(list[i].name) && list[i].name.indexOf('-legacy') === -1) arrived = true;
       }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- old TVs don't support catch without (e)
     } catch (e) {
       /* no performance API – old browser, use the classic build */
     }
