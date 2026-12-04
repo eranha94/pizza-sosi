@@ -2,7 +2,8 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly }
+    # Once a month is enough for minor/patch updates; security fixes still come right away.
+    schedule: { interval: monthly }
     groups:
       minor-and-patch:
         update-types: [minor, patch]
