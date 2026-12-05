@@ -548,3 +548,21 @@ body.kitchen .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wheel-prize__top { grid-template-columns: 3.2em minmax(0, 1fr); }
 }
 .store-grid > .wheel-admin { grid-column: 1 / -1; }
+
+/* Ordered dishes with prices (kitchen card and order card) */
+.plines { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pline { display: grid; gap: 3px; padding-bottom: 8px; border-bottom: 1px solid #eee3cf; }
+.pline:last-child { border-bottom: 0; padding-bottom: 0; }
+.pline__head { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 1.15rem; }
+.pline__name b { font-size: 1.3rem; margin-inline-end: 4px; }
+.pline__price { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+.pline__head .pline__price { color: #c2410c; }
+.pline__addons { list-style: none; margin: 0; padding: 0; padding-inline-start: 26px; display: grid; gap: 2px; font-size: 1rem; color: #4a3d3f; }
+.pline__addons li { display: flex; justify-content: space-between; gap: 8px; }
+.pline__addons li::before { content: '•'; margin-inline-end: 6px; color: #b9a98c; }
+.pline__addons li > span:first-child { flex: 1; }
+.pline__addons li.is-paid { color: #c2410c; font-weight: 600; }
+.pline__addons .half-tag { margin-inline-start: 6px; }
+.pline__sub { margin: 0; padding-inline-start: 26px; display: flex; justify-content: space-between; font-size: .9rem; color: #6b5d5f; }
+.pline__sub span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pline__sub--total { color: #1e1a1b; }

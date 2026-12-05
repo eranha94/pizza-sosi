@@ -195,23 +195,12 @@ function timer(o: AdminOrder, prepMinutes: number, now: number): { text: string;
   return { text: `${left}′`, tone: left < 0 ? 'late' : left <= 10 ? 'soon' : 'ok' };
 }
 
-/** Add-ons grouped by where they go: whole pizza, right half, left half. */
-function byCoverage(addOns: AdminOrder['lines'][number]['addOns']) {
-  const groups = new Map<'whole' | 'right' | 'left', string[]>();
-  for (const a of addOns) {
-    const c = a.coverage === 'right' || a.coverage === 'left' ? a.coverage : 'whole';
-    groups.set(c, [...(groups.get(c) ?? []), a.name]);
-  }
-  return (['right', 'left', 'whole'] as const).filter((c) => groups.has(c)).map((c) => ({ coverage: c, names: groups.get(c)! }));
-}
-
 /** Kitchen card: what to make, how long is left, one big button. Everything else hides behind "⋯". */
 function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: { order: AdminOrder; now: number; prepMinutes: number; kitchenPrep: number; busy: boolean; onMove: (s: OrderStatus) => void }) {
   const [more, setMore] = useState(false);
   const step = nextStep(o);
   const t = timer(o, prepMinutes, now);
   const start = !isLate(o, prepMinutes, now) && shouldStart(o, kitchenPrep, now);
-  const anyHalf = o.lines.some((l) => l.addOns.some((a) => a.coverage === 'right' || a.coverage === 'left'));
   return (
     <li className={`kcard kcard--${o.fulfillment} ${o.status === 'placed' ? 'order--placed' : ''} ${start ? 'kcard--start' : ''}`}>
       <div className="kcard__head">
@@ -219,25 +208,7 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
         {start && <span className="tag tag--start">🔔 להתחיל עכשיו</span>}
         {t.text && <span className={`ktimer ktimer--${t.tone}`} dir="ltr">{t.text}</span>}
       </div>
-      <ul className="kcard__lines">
-        {o.lines.map((l, i) => (
-          <li key={i}>
-            <p className="kcard__item"><b>{l.quantity}×</b> {l.name}</p>
-            {l.addOns.length > 0 &&
-              (anyHalf ? (
-                byCoverage(l.addOns).map((g) => (
-                  <p key={g.coverage} className="kcard__addons">
-                    <span className={`half-tag half-tag--${g.coverage}`}>{COVERAGE_LABELS[g.coverage]}</span>
-                    {g.names.join(' · ')}
-                  </p>
-                ))
-              ) : (
-                <p className="kcard__addons">{l.addOns.map((a) => a.name).join(' · ')}</p>
-              ))}
-            {l.note && <p className="knote">{l.note}</p>}
-          </li>
-        ))}
-      </ul>
+      <PricedLines lines={o.lines} />
       {o.note && <p className="knote">הערה: {o.note}</p>}
       {o.paidAfterCancel && <p className="note--warn">⚠️ הלקוח יצא מדף התשלום ואז התשלום עבר – ההזמנה חזרה. כדאי לוודא שאין הזמנה כפולה.</p>}
       <MoneySummary o={o} />
@@ -422,24 +393,7 @@ function OrderCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: { 
           {o.address.notes && ` · ${o.address.notes}`}
         </p>
       )}
-      <ul className="order__lines">
-        {o.lines.map((l, i) => (
-          <li key={i}>
-            <strong>{l.quantity} ×</strong> {l.name}
-            {l.addOns.length > 0 && (
-              <ul className="order__addons">
-                {l.addOns.map((a, j) => (
-                  <li key={j}>
-                    {a.name}
-                    {a.coverage && a.coverage !== 'whole' && <span className="half"> · {COVERAGE_LABELS[a.coverage]}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {l.note && <em className="order__note"> ✎ {l.note}</em>}
-          </li>
-        ))}
-      </ul>
+      <PricedLines lines={o.lines} />
       {o.note && <p className="order__note">הערה להזמנה: {o.note}</p>}
       {o.paidAfterCancel && <p className="note--warn">⚠️ הלקוח יצא מדף התשלום ואז התשלום עבר – ההזמנה חזרה. כדאי לוודא שאין הזמנה כפולה.</p>}
       <MoneySummary o={o} />
@@ -566,5 +520,60 @@ function MoneySummary({ o }: { o: AdminOrder }) {
         <dd>{paid ? formatAgorot(o.payment?.paidAgorot ?? o.totalAgorot) : formatAgorot(o.totalAgorot)}</dd>
       </div>
     </dl>
+  );
+}
+
+/**
+ * What was ordered with the price of each dish and each add-on (like the order slip): the dish and its
+ * base price, then every add-on on its own line (paid ones with their price), then the line's total.
+ */
+const COVER_ORDER: Record<string, number> = { right: 0, left: 1, whole: 2 };
+function PricedLines({ lines }: { lines: AdminOrder['lines'] }) {
+  return (
+    <ul className="plines">
+      {lines.map((l, i) => {
+        const extras = l.addOns.reduce((s, a) => s + (a.priceAgorot ?? 0), 0);
+        const unit = l.unitPriceAgorot;
+        const base = unit !== undefined ? unit - extras : undefined;
+        const total = l.lineTotalAgorot ?? (unit !== undefined ? unit * l.quantity : undefined);
+        return (
+          <li key={i} className="pline">
+            <p className="pline__head">
+              <span className="pline__name">
+                <b>{l.quantity}×</b> {l.name}
+              </span>
+              {base !== undefined && <span className="pline__price">{formatAgorot(base)}</span>}
+            </p>
+            {l.addOns.length > 0 && (
+              <ul className="pline__addons">
+                {/* right half, then left half, then whole pizza – the kitchen reads each half together */}
+                {[...l.addOns].sort((x, y) => COVER_ORDER[x.coverage ?? 'whole'] - COVER_ORDER[y.coverage ?? 'whole']).map((a, j) => (
+                  <li key={j} className={a.priceAgorot ? 'is-paid' : ''}>
+                    <span>
+                      {a.name}
+                      {a.coverage && a.coverage !== 'whole' && <span className={`half-tag half-tag--${a.coverage}`}>{COVERAGE_LABELS[a.coverage]}</span>}
+                    </span>
+                    {a.priceAgorot ? <span className="pline__price">+{formatAgorot(a.priceAgorot)}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {l.note && <p className="knote">{l.note}</p>}
+            {extras > 0 && (
+              <p className="pline__sub">
+                <span>סה״כ תוספות</span>
+                <span>{formatAgorot(extras * l.quantity)}</span>
+              </p>
+            )}
+            {total !== undefined && (extras > 0 || l.quantity > 1) && (
+              <p className="pline__sub pline__sub--total">
+                <span>סיכום {l.quantity > 1 ? `(${l.quantity} יח׳)` : 'למנה'}</span>
+                <span>{formatAgorot(total)}</span>
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
