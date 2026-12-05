@@ -222,10 +222,7 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
       <ul className="kcard__lines">
         {o.lines.map((l, i) => (
           <li key={i}>
-            <p className="kcard__item">
-              <span><b>{l.quantity}×</b> {l.name}</span>
-              {l.lineTotalAgorot !== undefined && <span className="kcard__price">{formatAgorot(l.lineTotalAgorot)}</span>}
-            </p>
+            <p className="kcard__item"><b>{l.quantity}×</b> {l.name}</p>
             {l.addOns.length > 0 &&
               (anyHalf ? (
                 byCoverage(l.addOns).map((g) => (
@@ -235,7 +232,7 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
                   </p>
                 ))
               ) : (
-                <p className="kcard__addons">{l.addOns.map((a) => (a.priceAgorot ? `${a.name} (+${formatAgorot(a.priceAgorot)})` : a.name)).join(' · ')}</p>
+                <p className="kcard__addons">{l.addOns.map((a) => a.name).join(' · ')}</p>
               ))}
             {l.note && <p className="knote">{l.note}</p>}
           </li>
@@ -545,7 +542,7 @@ function MoneySummary({ o }: { o: AdminOrder }) {
   return (
     <dl className="kmoney">
       <div>
-        <dt>עלות ההזמנה</dt>
+        <dt>עלות הזמנה</dt>
         <dd>{formatAgorot(subtotal)}</dd>
       </div>
       {(o.discounts ?? []).map((d) => (
@@ -556,13 +553,17 @@ function MoneySummary({ o }: { o: AdminOrder }) {
       ))}
       {o.fulfillment === 'delivery' && (
         <div>
-          <dt>משלוח</dt>
+          <dt>עלות משלוח</dt>
           <dd>{o.deliveryFeeAgorot ? formatAgorot(o.deliveryFeeAgorot) : 'חינם'}</dd>
         </div>
       )}
+      <div className="kmoney__sum">
+        <dt>סה״כ</dt>
+        <dd>{formatAgorot(o.totalAgorot)}</dd>
+      </div>
       <div className={`kmoney__total ${paid ? 'is-paid' : due ? 'is-due' : 'is-check'}`}>
         <dt>{paid ? '✓ שולם באשראי' : due ? '💵 לתשלום במקום' : '⚠️ אשראי – לבדוק'}</dt>
-        <dd>{formatAgorot(o.totalAgorot)}</dd>
+        <dd>{paid ? formatAgorot(o.payment?.paidAgorot ?? o.totalAgorot) : formatAgorot(o.totalAgorot)}</dd>
       </div>
     </dl>
   );

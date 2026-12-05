@@ -447,8 +447,7 @@ body.kitchen .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ktimer--soon { background: #fff1c7; color: #7a5200; }
 .ktimer--late { background: #c0392b; color: #fff; animation: late-pulse 1.4s ease-in-out infinite; }
 .kcard__lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.kcard__item { margin: 0; font-size: 1.15rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.kcard__price { font-size: .95rem; font-weight: 600; color: #6b5d5f; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kcard__item { margin: 0; font-size: 1.15rem; }
 .kcard__item b { font-size: 1.4rem; margin-inline-end: 4px; }
 .kcard__addons { margin: 4px 0 0; font-size: 1rem; color: #4a3d3f; }
 .half-tag { display: inline-block; border-radius: 6px; padding: 1px 8px; margin-inline-end: 6px; font-size: .85rem; font-weight: 700; color: #fff; }
@@ -464,6 +463,9 @@ body.kitchen .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kmoney dt, .kmoney dd { margin: 0; }
 .kmoney dt { color: #6b5d5f; }
 .kmoney dd { font-variant-numeric: tabular-nums; font-weight: 600; }
+.kmoney__sum { margin-top: 2px; padding-top: 4px; border-top: 1px dashed #d9cdb4; font-size: 1.05rem; }
+.kmoney__sum dt { color: inherit; font-weight: 800; }
+.kmoney__sum dd { font-weight: 800; }
 .kmoney__total { margin-top: 4px; padding: 6px 8px; border-radius: 8px; font-size: 1.15rem; }
 .kmoney__total dt, .kmoney__total dd { color: inherit; font-weight: 800; }
 .kmoney__total.is-due { background: #fff1c2; color: #6a4300; }
