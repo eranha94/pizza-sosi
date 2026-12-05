@@ -125,7 +125,7 @@ function Featured({ item, bucket, cats, className }: { item: MenuItem; bucket: s
   return (
     <section className={`${className} ${src ? 'has-photo' : ''}`}>
       <div className={`feat__plate ${src ? 'feat__plate--photo' : isPizza ? 'is-spinning' : ''}`} aria-hidden="true">
-        {src ? <img src={square ?? src} alt="" decoding="async" onError={(e) => nextPhoto(e.currentTarget, bucket, item.imagePath)} /> : isPizza ? <PizzaPreview toppings={toppingsFromText(`${item.name} ${item.description}`)} /> : <span className="feat__emoji">{categoryEmoji(cats, item.category)}</span>}
+        {src ? <img src={square ?? src} alt="" decoding="async" data-has-fallback="" onError={(e) => nextPhoto(e.currentTarget, bucket, item.imagePath)} /> : isPizza ? <PizzaPreview toppings={toppingsFromText(`${item.name} ${item.description}`)} /> : <span className="feat__emoji">{categoryEmoji(cats, item.category)}</span>}
       </div>
       <div className="feat__text" ref={fitRef}>
         {flag && (

@@ -121,6 +121,8 @@ export function installErrorReporting() {
     // Broken pictures/scripts arrive here too (no ev.error).
     const t = ev.target;
     if (t && t !== window && (t instanceof HTMLImageElement || t instanceof HTMLScriptElement)) {
+      // A picture that tries a smaller copy by itself when the big one is missing (TV screen) is not a problem.
+      if (t instanceof HTMLImageElement && t.hasAttribute('data-has-fallback')) return;
       const src = (t as HTMLImageElement).src || (t as HTMLScriptElement).src;
       if (src) void reportError(t instanceof HTMLImageElement ? 'image' : 'error', new Error(`לא נטען: ${src.split('?')[0]}`));
       return;
