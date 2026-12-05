@@ -527,7 +527,7 @@ function MoneySummary({ o }: { o: AdminOrder }) {
  * What was ordered with the price of each dish and each add-on (like the order slip): the dish and its
  * base price, then every add-on on its own line (paid ones with their price), then the line's total.
  */
-const COVER_ORDER: Record<string, number> = { right: 0, left: 1, whole: 2 };
+const COVER_ORDER = { right: 0, left: 1, whole: 2 } as const;
 function PricedLines({ lines }: { lines: AdminOrder['lines'] }) {
   return (
     <ul className="plines">
