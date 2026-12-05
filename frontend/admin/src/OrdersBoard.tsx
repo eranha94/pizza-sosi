@@ -222,7 +222,10 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
       <ul className="kcard__lines">
         {o.lines.map((l, i) => (
           <li key={i}>
-            <p className="kcard__item"><b>{l.quantity}×</b> {l.name}</p>
+            <p className="kcard__item">
+              <span><b>{l.quantity}×</b> {l.name}</span>
+              {l.lineTotalAgorot !== undefined && <span className="kcard__price">{formatAgorot(l.lineTotalAgorot)}</span>}
+            </p>
             {l.addOns.length > 0 &&
               (anyHalf ? (
                 byCoverage(l.addOns).map((g) => (
@@ -232,7 +235,7 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
                   </p>
                 ))
               ) : (
-                <p className="kcard__addons">{l.addOns.map((a) => a.name).join(' · ')}</p>
+                <p className="kcard__addons">{l.addOns.map((a) => (a.priceAgorot ? `${a.name} (+${formatAgorot(a.priceAgorot)})` : a.name)).join(' · ')}</p>
               ))}
             {l.note && <p className="knote">{l.note}</p>}
           </li>
@@ -442,13 +445,6 @@ function OrderCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: { 
       </ul>
       {o.note && <p className="order__note">הערה להזמנה: {o.note}</p>}
       {o.paidAfterCancel && <p className="note--warn">⚠️ הלקוח יצא מדף התשלום ואז התשלום עבר – ההזמנה חזרה. כדאי לוודא שאין הזמנה כפולה.</p>}
-      {(o.discounts ?? []).length > 0 && (
-        <ul className="order__discounts">
-          {o.discounts!.map((d) => (
-            <li key={d.kind + d.label}>{d.kind === 'loyalty' ? '🎁' : d.kind === 'coupon' ? '🏷️' : '🔥'} {d.label} <span dir="ltr">−{formatAgorot(d.amountAgorot)}</span></li>
-          ))}
-        </ul>
-      )}
       <MoneySummary o={o} />
       <div className="order__actions">
         {step && (
@@ -552,12 +548,12 @@ function MoneySummary({ o }: { o: AdminOrder }) {
         <dt>עלות ההזמנה</dt>
         <dd>{formatAgorot(subtotal)}</dd>
       </div>
-      {discount > 0 && (
-        <div>
-          <dt>הנחות</dt>
-          <dd dir="ltr">−{formatAgorot(discount)}</dd>
+      {(o.discounts ?? []).map((d) => (
+        <div key={d.kind + d.label}>
+          <dt>{d.kind === 'loyalty' ? '🎁' : d.kind === 'coupon' ? '🏷️' : d.kind === 'wheel' ? '🎡' : '🔥'} {d.label}</dt>
+          <dd dir="ltr">−{formatAgorot(d.amountAgorot)}</dd>
         </div>
-      )}
+      ))}
       {o.fulfillment === 'delivery' && (
         <div>
           <dt>משלוח</dt>
