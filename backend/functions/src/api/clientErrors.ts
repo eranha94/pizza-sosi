@@ -94,7 +94,9 @@ export const reportClientError = secureCall<{ ok: true }>(async (req) => {
     });
   }
 
-  logger.error('client error', { id, kind: r.kind, message: r.message, page: r.page, isNew, reopened });
+  // A warning, not an error: it is a problem in a customer's browser, not in our server. The issue already
+  // reaches support by email (alertSupport) – it must not also fire the "backend errors" alert.
+  logger.warn('client error', { id, kind: r.kind, message: r.message, page: r.page, isNew, reopened });
   if (isNew || reopened) await alertSupport(id, r, reopened).catch((e) => logger.warn('client error email failed', { id, error: (e as Error).message }));
   return { ok: true };
 });
