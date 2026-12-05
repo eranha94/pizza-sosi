@@ -457,6 +457,17 @@ body.kitchen .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .knote { margin: 6px 0 0; background: #ffe36e; color: #4a3700; border-radius: 8px; padding: 4px 10px; font-weight: 600; }
 .kcard__meta { margin: 10px 0; font-size: .85rem; color: #6b5d5f; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .kcard__actions { display: flex; gap: 8px; }
+/* Order money: small lines, then the amount to collect (or already paid) in big letters */
+.kmoney { margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; background: #faf6ec; display: grid; gap: 2px; font-size: .95rem; }
+.kmoney > div { display: flex; justify-content: space-between; gap: 8px; }
+.kmoney dt, .kmoney dd { margin: 0; }
+.kmoney dt { color: #6b5d5f; }
+.kmoney dd { font-variant-numeric: tabular-nums; font-weight: 600; }
+.kmoney__total { margin-top: 4px; padding: 6px 8px; border-radius: 8px; font-size: 1.15rem; }
+.kmoney__total dt, .kmoney__total dd { color: inherit; font-weight: 800; }
+.kmoney__total.is-due { background: #fff1c2; color: #6a4300; }
+.kmoney__total.is-paid { background: #e3f4e8; color: #1f6b38; }
+.kmoney__total.is-check { background: #fde2e2; color: #9b1c1c; }
 .kbtn { flex: 1; min-height: 64px; font-size: 1.25rem; font-weight: 800; color: #fff; background: #2f7d45; border: 0; }
 .kbtn--placed { background: #d9480f; }
 .kbtn--ready, .kbtn--out_for_delivery { background: #3478c6; }

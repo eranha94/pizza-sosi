@@ -212,7 +212,6 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
   const t = timer(o, prepMinutes, now);
   const start = !isLate(o, prepMinutes, now) && shouldStart(o, kitchenPrep, now);
   const anyHalf = o.lines.some((l) => l.addOns.some((a) => a.coverage === 'right' || a.coverage === 'left'));
-  const paid = o.paymentMethod === 'card' && o.payment?.status === 'approved';
   return (
     <li className={`kcard kcard--${o.fulfillment} ${o.status === 'placed' ? 'order--placed' : ''} ${start ? 'kcard--start' : ''}`}>
       <div className="kcard__head">
@@ -241,8 +240,9 @@ function KitchenCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: 
       </ul>
       {o.note && <p className="knote">הערה: {o.note}</p>}
       {o.paidAfterCancel && <p className="note--warn">⚠️ הלקוח יצא מדף התשלום ואז התשלום עבר – ההזמנה חזרה. כדאי לוודא שאין הזמנה כפולה.</p>}
+      <MoneySummary o={o} />
       <p className="kcard__meta">
-        {o.fulfillment === 'delivery' ? '🛵 משלוח' : '🛍️ איסוף'} · {paid ? 'שולם' : o.paymentMethod === 'on_site' ? 'לתשלום במקום' : 'אשראי – לבדוק'}
+        {o.fulfillment === 'delivery' ? '🛵 משלוח' : '🛍️ איסוף'}
         {o.scheduled && o.readyAt && <span className="tag tag--scheduled">מתוזמנת ל־{formatTime(o.readyAt)}</span>}
       </p>
       <div className="kcard__actions">
@@ -449,6 +449,7 @@ function OrderCard({ order: o, now, prepMinutes, kitchenPrep, busy, onMove }: { 
           ))}
         </ul>
       )}
+      <MoneySummary o={o} />
       <div className="order__actions">
         {step && (
           <button className="btn btn--grow" disabled={busy} onClick={() => onMove(step.to)}>
@@ -533,5 +534,40 @@ function History() {
         ))}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * The money of an order at a glance, for whoever hands it over: what the food cost, delivery, discounts,
+ * and – in big letters – whether to collect money and how much.
+ */
+function MoneySummary({ o }: { o: AdminOrder }) {
+  const discount = (o.discounts ?? []).reduce((s, d) => s + d.amountAgorot, 0);
+  const subtotal = o.subtotalAgorot ?? o.totalAgorot - (o.deliveryFeeAgorot ?? 0) + discount;
+  const paid = o.paymentMethod === 'card' && o.payment?.status === 'approved';
+  const due = o.paymentMethod === 'on_site';
+  return (
+    <dl className="kmoney">
+      <div>
+        <dt>עלות ההזמנה</dt>
+        <dd>{formatAgorot(subtotal)}</dd>
+      </div>
+      {discount > 0 && (
+        <div>
+          <dt>הנחות</dt>
+          <dd dir="ltr">−{formatAgorot(discount)}</dd>
+        </div>
+      )}
+      {o.fulfillment === 'delivery' && (
+        <div>
+          <dt>משלוח</dt>
+          <dd>{o.deliveryFeeAgorot ? formatAgorot(o.deliveryFeeAgorot) : 'חינם'}</dd>
+        </div>
+      )}
+      <div className={`kmoney__total ${paid ? 'is-paid' : due ? 'is-due' : 'is-check'}`}>
+        <dt>{paid ? '✓ שולם באשראי' : due ? '💵 לתשלום במקום' : '⚠️ אשראי – לבדוק'}</dt>
+        <dd>{formatAgorot(o.totalAgorot)}</dd>
+      </div>
+    </dl>
   );
 }
